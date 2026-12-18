@@ -76,6 +76,7 @@ For a complete list of keyboard shortcuts and commands in each view, see [docs/k
 
 ## Development Guidelines
 
+- **Language**: Write pull requests, issues, commit messages, and code comments in English (see [AGENTS.md](AGENTS.md)).
 - Follow vim-style keybindings for all shortcuts
 - The tool internally executes both docker and docker-compose commands
 - Special handling required for dind (Docker-in-Docker) containers
