@@ -18,12 +18,12 @@ func TestLogView_JSONColors_Integration(t *testing.T) {
 	testutil.SkipIfNoDocker(t)
 
 	containerName := fmt.Sprintf("dcv-test-json-colors-%d", os.Getpid())
-	// Run detached and wait instead of "docker start -a": attaching is not
-	// supported by every Docker daemon (e.g. the one on CI runners).
 	out, err := exec.Command("docker", "run", "-d", "--name", containerName, "alpine:latest",
 		"sh", "-c", `printf '%s\n' '{"level":"error","count":42}'`).CombinedOutput()
 	require.NoError(t, err, "failed to run container: %s", out)
-	containerID := strings.TrimSpace(string(out))
+	// CombinedOutput may include image pull progress before the ID, so
+	// refer to the container by name instead of parsing the output.
+	containerID := containerName
 	t.Cleanup(func() {
 		out, err := exec.Command("docker", "rm", "-f", containerID).CombinedOutput()
 		assert.NoError(t, err, "failed to remove test container: %s", out)
