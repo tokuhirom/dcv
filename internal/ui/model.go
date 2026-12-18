@@ -134,6 +134,9 @@ type Model struct {
 	navbarHidden             bool
 	containerAutoRefresh     bool
 	containerRefreshInFlight bool
+	// containerLoadSeq is incremented on every container list load request.
+	// Only the response matching the latest request is applied.
+	containerLoadSeq uint64
 
 	globalKeymap   map[string]KeyHandler
 	globalHandlers []KeyConfig

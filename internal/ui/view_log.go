@@ -239,6 +239,9 @@ type LogViewModel struct {
 
 	container  *docker.Container
 	prettyJSON bool
+	// prettyJSONCache memoizes formatJSONLogLine results, because displayLogs
+	// is called several times per render.
+	prettyJSONCache map[string]string
 
 	LogReaderManager
 }
@@ -278,12 +281,23 @@ func (m *LogViewModel) displayLogs() []string {
 		return logs
 	}
 
+	if m.prettyJSONCache == nil || len(m.prettyJSONCache) > maxPrettyJSONCacheEntries {
+		m.prettyJSONCache = make(map[string]string)
+	}
 	displayLogs := make([]string, len(logs))
 	for i, line := range logs {
-		displayLogs[i] = formatJSONLogLine(line)
+		formatted, ok := m.prettyJSONCache[line]
+		if !ok {
+			formatted = formatJSONLogLine(line)
+			m.prettyJSONCache[line] = formatted
+		}
+		displayLogs[i] = formatted
 	}
 	return displayLogs
 }
+
+// maxPrettyJSONCacheEntries bounds the memory used by prettyJSONCache.
+const maxPrettyJSONCacheEntries = 20000
 
 func splitJSONLogPrefix(line string) (string, string) {
 	if token, rest, ok := strings.Cut(line, " "); ok {
@@ -1045,6 +1059,9 @@ func (m *LogViewModel) Title() string {
 
 func (m *LogViewModel) ToggleJSONFormatting(model *Model) {
 	m.prettyJSON = !m.prettyJSON
+	if !m.prettyJSON {
+		m.prettyJSONCache = nil
+	}
 	if m.searchText != "" && !m.searchMode {
 		m.logSearchMatches = m.findLogSearchMatches(m.displayLogs())
 		if m.currentSearchIdx >= len(m.logSearchMatches) {

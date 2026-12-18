@@ -95,9 +95,6 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case RefreshMsg:
-		if m.containerRefreshInFlight && isContainerRefreshView(m.currentView) {
-			return m, nil
-		}
 		// Handle refresh based on current view
 		m.loading = true
 		m.err = nil
@@ -191,6 +188,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tea.Batch(cmds...)
 
 	case dockerContainersLoadedMsg:
+		if msg.seq != m.containerLoadSeq {
+			// A newer load has been requested; drop this stale response.
+			return m, nil
+		}
 		m.containerRefreshInFlight = false
 		if isContainerRefreshView(m.currentView) {
 			m.loading = false
@@ -198,6 +199,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.dockerContainerListViewModel.Update(m, msg)
 
 	case composeProcessesLoadedMsg:
+		if msg.seq != m.containerLoadSeq {
+			// A newer load has been requested; drop this stale response.
+			return m, nil
+		}
 		m.containerRefreshInFlight = false
 		if isContainerRefreshView(m.currentView) {
 			m.loading = false
@@ -205,6 +210,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.composeProcessListViewModel.Update(m, msg)
 
 	case dindContainersLoadedMsg:
+		if msg.seq != m.containerLoadSeq {
+			// A newer load has been requested; drop this stale response.
+			return m, nil
+		}
 		m.containerRefreshInFlight = false
 		if isContainerRefreshView(m.currentView) {
 			m.loading = false

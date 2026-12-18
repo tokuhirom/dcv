@@ -16,6 +16,8 @@ import (
 type dockerContainersLoadedMsg struct {
 	containers []models.DockerContainer
 	err        error
+	// seq identifies the load request; stale responses are dropped.
+	seq uint64
 }
 
 var _ ContainerAware = (*DockerContainerListViewModel)(nil)
@@ -224,10 +226,8 @@ func (m *DockerContainerListViewModel) HandleToggleAll(model *Model) tea.Cmd {
 }
 
 func (m *DockerContainerListViewModel) DoLoad(model *Model) tea.Cmd {
-	if model.containerRefreshInFlight {
-		return nil
-	}
-	model.containerRefreshInFlight = true
+	// Explicit loads always run so that user actions (e.g. toggling "all")
+	// are never dropped while a background refresh is in flight.
 	model.loading = true
 	return m.doLoad(model)
 }
@@ -236,16 +236,19 @@ func (m *DockerContainerListViewModel) DoLoadSilent(model *Model) tea.Cmd {
 	if model.containerRefreshInFlight {
 		return nil
 	}
-	model.containerRefreshInFlight = true
 	return m.doLoad(model)
 }
 
 func (m *DockerContainerListViewModel) doLoad(model *Model) tea.Cmd {
+	model.containerLoadSeq++
+	model.containerRefreshInFlight = true
+	seq := model.containerLoadSeq
 	return func() tea.Msg {
 		containers, err := model.dockerClient.ListContainers(m.showAll)
 		return dockerContainersLoadedMsg{
 			containers: containers,
 			err:        err,
+			seq:        seq,
 		}
 	}
 }

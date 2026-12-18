@@ -1162,3 +1162,23 @@ func TestLogView_Integration(t *testing.T) {
 		assert.Equal(t, ComposeProcessListView, model.currentView)
 	})
 }
+
+func TestDisplayLogsCachesPrettyJSON(t *testing.T) {
+	vm := &LogViewModel{
+		logs:       []string{`{"a":1}`, "plain text"},
+		prettyJSON: true,
+	}
+
+	first := vm.displayLogs()
+	assert.Equal(t, "{\n  \"a\": 1\n}", first[0])
+	assert.Equal(t, "plain text", first[1])
+	assert.Len(t, vm.prettyJSONCache, 2)
+
+	second := vm.displayLogs()
+	assert.Equal(t, first, second)
+
+	model := &Model{}
+	vm.ToggleJSONFormatting(model)
+	assert.Nil(t, vm.prettyJSONCache)
+	assert.Equal(t, vm.logs, vm.displayLogs())
+}

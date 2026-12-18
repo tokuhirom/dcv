@@ -17,6 +17,8 @@ import (
 type composeProcessesLoadedMsg struct {
 	processes []models.ComposeContainer
 	err       error
+	// seq identifies the load request; stale responses are dropped.
+	seq uint64
 }
 
 var _ ContainerAware = (*ComposeProcessListViewModel)(nil)
@@ -67,10 +69,8 @@ func (m *ComposeProcessListViewModel) Load(model *Model, project models.ComposeP
 }
 
 func (m *ComposeProcessListViewModel) DoLoad(model *Model) tea.Cmd {
-	if model.containerRefreshInFlight {
-		return nil
-	}
-	model.containerRefreshInFlight = true
+	// Explicit loads always run so that user actions (e.g. toggling "all")
+	// are never dropped while a background refresh is in flight.
 	model.loading = true
 	return m.doLoad(model)
 }
@@ -79,11 +79,13 @@ func (m *ComposeProcessListViewModel) DoLoadSilent(model *Model) tea.Cmd {
 	if model.containerRefreshInFlight {
 		return nil
 	}
-	model.containerRefreshInFlight = true
 	return m.doLoad(model)
 }
 
 func (m *ComposeProcessListViewModel) doLoad(model *Model) tea.Cmd {
+	model.containerLoadSeq++
+	model.containerRefreshInFlight = true
+	seq := model.containerLoadSeq
 	return func() tea.Msg {
 		slog.Info("Loading composeContainers",
 			slog.Bool("showAll", m.showAll))
@@ -91,6 +93,7 @@ func (m *ComposeProcessListViewModel) doLoad(model *Model) tea.Cmd {
 		return composeProcessesLoadedMsg{
 			processes: processes,
 			err:       err,
+			seq:       seq,
 		}
 	}
 }

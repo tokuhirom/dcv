@@ -6,6 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/tokuhirom/dcv/internal/docker"
 
@@ -255,11 +256,44 @@ func TestContainerAutoRefreshLifecycle(t *testing.T) {
 	m.dockerContainerListViewModel.dockerContainers = previous
 	newModel, _ = m.Update(dockerContainersLoadedMsg{
 		err: errors.New("docker unavailable"),
+		seq: m.containerLoadSeq,
 	})
 	m = newModel.(*Model)
 	assert.False(t, m.containerRefreshInFlight)
 	assert.Equal(t, previous, m.dockerContainerListViewModel.dockerContainers)
 	assert.ErrorContains(t, m.err, "docker unavailable")
+}
+
+func TestContainerExplicitLoadNotDroppedDuringAutoRefresh(t *testing.T) {
+	model := &Model{
+		currentView:          DockerContainerListView,
+		containerAutoRefresh: true,
+	}
+
+	// A background refresh is in flight.
+	newModel, _ := model.Update(containerAutoRefreshTickMsg{})
+	m := newModel.(*Model)
+	require.True(t, m.containerRefreshInFlight)
+	silentSeq := m.containerLoadSeq
+
+	// An explicit load (e.g. toggling "all") must still be issued.
+	cmd := m.dockerContainerListViewModel.DoLoad(m)
+	assert.NotNil(t, cmd)
+	assert.Greater(t, m.containerLoadSeq, silentSeq)
+
+	// The stale background response is dropped.
+	stale := []models.DockerContainer{{ID: "stale", Names: "stale"}}
+	newModel, _ = m.Update(dockerContainersLoadedMsg{containers: stale, seq: silentSeq})
+	m = newModel.(*Model)
+	assert.True(t, m.containerRefreshInFlight)
+	assert.Empty(t, m.dockerContainerListViewModel.dockerContainers)
+
+	// The latest response is applied.
+	fresh := []models.DockerContainer{{ID: "fresh", Names: "fresh"}}
+	newModel, _ = m.Update(dockerContainersLoadedMsg{containers: fresh, seq: m.containerLoadSeq})
+	m = newModel.(*Model)
+	assert.False(t, m.containerRefreshInFlight)
+	assert.Equal(t, fresh, m.dockerContainerListViewModel.dockerContainers)
 }
 
 func TestContainerRefreshPreservesSelection(t *testing.T) {

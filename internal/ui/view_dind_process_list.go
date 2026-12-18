@@ -15,6 +15,8 @@ import (
 type dindContainersLoadedMsg struct {
 	containers []models.DockerContainer
 	err        error
+	// seq identifies the load request; stale responses are dropped.
+	seq uint64
 }
 
 var _ ContainerAware = (*DindProcessListViewModel)(nil)
@@ -171,10 +173,8 @@ func (m *DindProcessListViewModel) Load(model *Model, hostContainer *docker.Cont
 
 // DoLoad reloads the dind container list
 func (m *DindProcessListViewModel) DoLoad(model *Model) tea.Cmd {
-	if model.containerRefreshInFlight {
-		return nil
-	}
-	model.containerRefreshInFlight = true
+	// Explicit loads always run so that user actions (e.g. toggling "all")
+	// are never dropped while a background refresh is in flight.
 	model.loading = true
 	return m.doLoad(model)
 }
@@ -183,16 +183,19 @@ func (m *DindProcessListViewModel) DoLoadSilent(model *Model) tea.Cmd {
 	if model.containerRefreshInFlight {
 		return nil
 	}
-	model.containerRefreshInFlight = true
 	return m.doLoad(model)
 }
 
 func (m *DindProcessListViewModel) doLoad(model *Model) tea.Cmd {
+	model.containerLoadSeq++
+	model.containerRefreshInFlight = true
+	seq := model.containerLoadSeq
 	return func() tea.Msg {
 		containers, err := model.dockerClient.ListDindContainers(m.hostContainer.GetContainerID(), m.showAll)
 		return dindContainersLoadedMsg{
 			containers: containers,
 			err:        err,
+			seq:        seq,
 		}
 	}
 }
