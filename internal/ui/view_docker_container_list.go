@@ -16,6 +16,8 @@ import (
 type dockerContainersLoadedMsg struct {
 	containers []models.DockerContainer
 	err        error
+	// seq identifies the load request; stale responses are dropped.
+	seq uint64
 }
 
 var _ ContainerAware = (*DockerContainerListViewModel)(nil)
@@ -37,11 +39,17 @@ func (m *DockerContainerListViewModel) Init(_ *Model) {
 func (m *DockerContainerListViewModel) Update(model *Model, msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case dockerContainersLoadedMsg:
-		model.loading = false
+		if model.currentView == DockerContainerListView {
+			model.loading = false
+		}
 		if msg.err != nil {
-			model.err = msg.err
+			if model.currentView == DockerContainerListView {
+				model.err = msg.err
+			}
 		} else {
-			model.err = nil
+			if model.currentView == DockerContainerListView {
+				model.err = nil
+			}
 			m.Loaded(model, msg.containers)
 		}
 		return model, nil
@@ -52,8 +60,22 @@ func (m *DockerContainerListViewModel) Update(model *Model, msg tea.Msg) (tea.Mo
 }
 
 func (m *DockerContainerListViewModel) Loaded(model *Model, containers []models.DockerContainer) {
+	selectedID := ""
+	if m.Cursor >= 0 && m.Cursor < len(m.dockerContainers) {
+		selectedID = m.dockerContainers[m.Cursor].ID
+	}
 	m.dockerContainers = containers
 	m.SetRows(m.buildRows(), model.ViewHeight())
+	m.performSearch()
+	if !m.IsSearchActive() && selectedID != "" {
+		for i, container := range m.dockerContainers {
+			if container.ID == selectedID {
+				m.Cursor = i
+				m.SetRows(m.Rows, model.ViewHeight())
+				break
+			}
+		}
+	}
 }
 
 type ColumnMap struct {
@@ -204,12 +226,29 @@ func (m *DockerContainerListViewModel) HandleToggleAll(model *Model) tea.Cmd {
 }
 
 func (m *DockerContainerListViewModel) DoLoad(model *Model) tea.Cmd {
+	// Explicit loads always run so that user actions (e.g. toggling "all")
+	// are never dropped while a background refresh is in flight.
 	model.loading = true
+	return m.doLoad(model)
+}
+
+func (m *DockerContainerListViewModel) DoLoadSilent(model *Model) tea.Cmd {
+	if model.containerRefreshInFlight {
+		return nil
+	}
+	return m.doLoad(model)
+}
+
+func (m *DockerContainerListViewModel) doLoad(model *Model) tea.Cmd {
+	model.containerLoadSeq++
+	model.containerRefreshInFlight = true
+	seq := model.containerLoadSeq
 	return func() tea.Msg {
 		containers, err := model.dockerClient.ListContainers(m.showAll)
 		return dockerContainersLoadedMsg{
 			containers: containers,
 			err:        err,
+			seq:        seq,
 		}
 	}
 }
