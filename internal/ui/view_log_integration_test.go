@@ -18,17 +18,19 @@ func TestLogView_JSONColors_Integration(t *testing.T) {
 	testutil.SkipIfNoDocker(t)
 
 	containerName := fmt.Sprintf("dcv-test-json-colors-%d", os.Getpid())
-	out, err := exec.Command("docker", "create", "--name", containerName, "alpine:latest",
+	// Run detached and wait instead of "docker start -a": attaching is not
+	// supported by every Docker daemon (e.g. the one on CI runners).
+	out, err := exec.Command("docker", "run", "-d", "--name", containerName, "alpine:latest",
 		"sh", "-c", `printf '%s\n' '{"level":"error","count":42}'`).CombinedOutput()
-	require.NoError(t, err, "failed to create container: %s", out)
+	require.NoError(t, err, "failed to run container: %s", out)
 	containerID := strings.TrimSpace(string(out))
 	t.Cleanup(func() {
 		out, err := exec.Command("docker", "rm", "-f", containerID).CombinedOutput()
 		assert.NoError(t, err, "failed to remove test container: %s", out)
 	})
 
-	out, err = exec.Command("docker", "start", "-a", containerID).CombinedOutput()
-	require.NoError(t, err, "failed to start container: %s", out)
+	out, err = exec.Command("docker", "wait", containerID).CombinedOutput()
+	require.NoError(t, err, "failed to wait for container: %s", out)
 	out, err = exec.Command("docker", "logs", "--timestamps", containerID).CombinedOutput()
 	require.NoError(t, err, "failed to retrieve container logs: %s", out)
 	line := strings.TrimSpace(string(out))
