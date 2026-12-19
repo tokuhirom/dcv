@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.4.2](https://github.com/tokuhirom/dcv/compare/v0.4.1...v0.4.2) - 2026-12-19
+
+- Pin GitHub Actions to SHAs and run CI on tagpr release PRs by @tokuhirom in https://github.com/tokuhirom/dcv/pull/410
+
 ## [v0.4.1](https://github.com/tokuhirom/dcv/compare/v0.4.0...v0.4.1) - 2026-12-19
 
 - Update dependency lefthook to v2.3.3 by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/374
