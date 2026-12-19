@@ -203,14 +203,13 @@ The hooks configuration is in `lefthook.yml`
 
 ## Build and Installation
 
-```bash
-# Install via go install
-go install github.com/tokuhirom/dcv@latest
+`go install github.com/tokuhirom/dcv@latest` does not work: the helper binaries embedded via `go:embed` (`internal/docker/static-binaries/`) are not committed, so the build fails with "no matching files found". Build from source instead:
 
-# Or build from source
+```bash
 git clone https://github.com/tokuhirom/dcv.git
 cd dcv
-go build -o dcv
+make build-helpers   # builds the embedded dcv-helper binaries
+go build -o dcv      # or just `make`, which runs both steps
 ```
 
 ## Potential Missing Features
