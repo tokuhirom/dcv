@@ -1,5 +1,28 @@
 # Changelog
 
+## [v0.4.1](https://github.com/tokuhirom/dcv/compare/v0.4.0...v0.4.1) - 2026-12-19
+
+- Update dependency lefthook to v2.3.3 by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/374
+- Update Songmu/tagpr action to v1.22.1 by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/377
+- Update module go.opentelemetry.io/otel/trace to v1.47.0 [SECURITY] by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/396
+- Update actions/checkout action to v6.1.0 by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/378
+- Update codecov/codecov-action action to v7 by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/379
+- Update actions/cache action to v6 by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/382
+- Update module github.com/charmbracelet/x/ansi to v0.12.1 by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/386
+- Update module go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp to v1.45.0 [SECURITY] by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/392
+- Update module github.com/mattn/go-runewidth to v0.0.33 by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/388
+- Update actions/setup-go action to v7 by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/385
+- Update actions/create-github-app-token action to v3.5.0 by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/397
+- Update actions/checkout action to v7 by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/381
+- Switch from Renovate to Dependabot and apply pending dependency updates by @tokuhirom in https://github.com/tokuhirom/dcv/pull/399
+- feat: tab navigation, JSON logs and container auto-refresh (takes over #395) by @tokuhirom in https://github.com/tokuhirom/dcv/pull/402
+- Bump Go to 1.27 and golangci-lint to v2.16.0 by @tokuhirom in https://github.com/tokuhirom/dcv/pull/405
+- docs: add mise and Linux one-liner install instructions by @tokuhirom in https://github.com/tokuhirom/dcv/pull/406
+- Replace CLAUDE.md with AGENTS.md and add English-only rule by @tokuhirom in https://github.com/tokuhirom/dcv/pull/400
+- Bump the go-modules group with 2 updates by @dependabot[bot] in https://github.com/tokuhirom/dcv/pull/404
+- Run tagpr with GITHUB_TOKEN instead of a GitHub App by @tokuhirom in https://github.com/tokuhirom/dcv/pull/408
+- Fix build instructions in AGENTS.md by @tokuhirom in https://github.com/tokuhirom/dcv/pull/407
+
 ## [v0.3.3](https://github.com/tokuhirom/dcv/compare/v0.3.2...v0.3.3) - 2026-05-25
 - Update Songmu/tagpr action to v1.17.1 by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/352
 - Update actions/upload-artifact action to v7 - autoclosed by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/353
