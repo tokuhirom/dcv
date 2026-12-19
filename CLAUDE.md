@@ -193,10 +193,12 @@ The hooks configuration is in `lefthook.yml`
 ## Build and Installation
 
 ```bash
-# Build from source (helper binaries must be built first; plain `go install` does not work)
+# Install via go install
+go install github.com/tokuhirom/dcv@latest
+
+# Or build from source
 git clone https://github.com/tokuhirom/dcv.git
 cd dcv
-make build-helpers
 go build -o dcv
 ```
 
