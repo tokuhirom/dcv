@@ -26,7 +26,9 @@ jobs:
       # PRs created with GITHUB_TOKEN do not fire pull_request events,
       # so run CI on the release PR branch explicitly.
       - name: Trigger CI on release PR
-        if: steps.tagpr.outputs.pull_request != ''
+        # On the run that tags a merged release PR, tagpr still reports that PR,
+        # but its branch is gone, so dispatching CI fails and skips the release.
+        if: steps.tagpr.outputs.tag == '' && steps.tagpr.outputs.pull_request != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HEAD_REF: ${{ fromJSON(steps.tagpr.outputs.pull_request).head.ref }}
