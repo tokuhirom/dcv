@@ -233,14 +233,12 @@ Or install directly:
 brew install tokuhirom/tap/dcv
 ```
 
-### Build from source
+### Using mise
+
+With [mise](https://mise.jdx.dev/), you can install the pre-built binary from GitHub Releases:
 
 ```bash
-git clone https://github.com/tokuhirom/dcv.git
-cd dcv
-make build-helpers
-go build -o dcv
-./dcv
+mise use -g github:tokuhirom/dcv
 ```
 
 ### Download from GitHub Releases
@@ -250,11 +248,24 @@ Pre-built binaries are available on the [releases page](https://github.com/tokuh
 - macOS (amd64, arm64)
 - Windows (amd64)
 
-### Building from source
+For example, on Linux (amd64), download the latest release and put `dcv` into `/usr/local/bin`:
+
+```bash
+curl -sSL https://github.com/tokuhirom/dcv/releases/latest/download/dcv_linux_amd64.tar.gz \
+  | sudo tar -zx -C /usr/local/bin dcv
+dcv
+```
+
+Replace `linux_amd64` with `linux_arm64`, `linux_armv7`, `darwin_amd64`, or `darwin_arm64` for other platforms.
+
+### Build from source
+
+dcv embeds helper binaries, so build them with `make build-helpers` before building dcv itself.
 
 ```bash
 git clone https://github.com/tokuhirom/dcv.git
 cd dcv
+make build-helpers
 go build -o dcv
 ./dcv
 ```
