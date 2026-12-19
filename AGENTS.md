@@ -1,6 +1,17 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to AI coding agents (Claude Code, Codex, etc.) when working with code in this repository.
+
+## Language
+
+Write all of the following in **English**:
+
+- Pull request titles and descriptions
+- Issue titles and bodies, and comments on issues and pull requests
+- Code comments
+- Commit messages
+
+Conversation with the maintainer may happen in other languages (e.g. Japanese), but anything committed to the repository or posted on GitHub must be in English.
 
 ## Project Overview
 
