@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 jobs:
   tagpr:
@@ -21,6 +22,15 @@ jobs:
         id: tagpr
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # PRs created with GITHUB_TOKEN do not fire pull_request events,
+      # so run CI on the release PR branch explicitly.
+      - name: Trigger CI on release PR
+        if: steps.tagpr.outputs.pull_request != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_REF: ${{ fromJSON(steps.tagpr.outputs.pull_request).head.ref }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
 
   # Tags pushed with GITHUB_TOKEN do not trigger other workflows,
   # so call the release workflow directly when tagpr creates a tag.
