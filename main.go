@@ -50,6 +50,7 @@ func main() {
 		slog.String("initial_view", cfg.General.InitialView))
 
 	m := ui.NewModel(initialView)
+	m.SetContainerAutoRefresh(cfg.General.ContainerAutoRefresh)
 	p := tea.NewProgram(m)
 	if _, err := p.Run(); err != nil {
 		fmt.Printf("Error running program: %v\n", err)

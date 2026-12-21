@@ -624,3 +624,20 @@ func TestFileBrowserParentDirectory(t *testing.T) {
 	assert.False(t, m.loading) // Should not trigger loading
 	assert.Nil(t, cmd)         // No command when already at root
 }
+
+func TestContainerAutoRefreshDisabled(t *testing.T) {
+	m := NewModel(DockerContainerListView)
+	assert.True(t, m.containerAutoRefresh)
+	m.SetContainerAutoRefresh(false)
+	m.loading = false
+
+	updated, _ := m.Update(containerAutoRefreshTickMsg{})
+	m = updated.(*Model)
+	assert.False(t, m.containerRefreshInFlight)
+
+	updated, _ = m.CmdToggleContainerAutoRefresh(tea.KeyPressMsg{})
+	m = updated.(*Model)
+	updated, _ = m.Update(containerAutoRefreshTickMsg{})
+	m = updated.(*Model)
+	assert.True(t, m.containerRefreshInFlight)
+}

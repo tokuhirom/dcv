@@ -203,6 +203,10 @@ DCV supports configuration through a TOML file located at:
 # Valid values: "docker", "compose", "projects"
 # Default: "docker"
 initial_view = "docker"
+
+# Automatically refresh Docker, Compose, and Docker-in-Docker container lists
+# Default: true. Press A to toggle during a session.
+container_auto_refresh = true
 ```
 
 ### Example Configuration

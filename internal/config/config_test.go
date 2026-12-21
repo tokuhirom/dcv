@@ -13,6 +13,7 @@ func TestDefault(t *testing.T) {
 	cfg := Default()
 	assert.NotNil(t, cfg)
 	assert.Equal(t, "docker", cfg.General.InitialView)
+	assert.True(t, cfg.General.ContainerAutoRefresh)
 }
 
 func TestLoad_NoConfigFile(t *testing.T) {
@@ -25,6 +26,7 @@ func TestLoad_NoConfigFile(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotNil(t, cfg)
 	assert.Equal(t, "docker", cfg.General.InitialView)
+	assert.True(t, cfg.General.ContainerAutoRefresh)
 }
 
 func TestLoad_FromUserConfigDir(t *testing.T) {
@@ -44,4 +46,17 @@ initial_view = "projects"`
 	require.NoError(t, err)
 	assert.NotNil(t, cfg)
 	assert.Equal(t, "projects", cfg.General.InitialView)
+	assert.True(t, cfg.General.ContainerAutoRefresh)
+}
+
+func TestLoad_ContainerAutoRefreshDisabled(t *testing.T) {
+	tmpDir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", tmpDir)
+	require.NoError(t, os.MkdirAll(filepath.Join(tmpDir, "dcv"), 0755))
+	require.NoError(t, os.WriteFile(filepath.Join(tmpDir, "dcv", "config.toml"), []byte(`[general]
+container_auto_refresh = false`), 0644))
+
+	cfg, err := Load()
+	require.NoError(t, err)
+	assert.False(t, cfg.General.ContainerAutoRefresh)
 }
