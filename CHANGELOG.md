@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.4.2](https://github.com/tokuhirom/dcv/compare/v0.4.1...v0.4.2) - 2026-12-21
+
+- Pin GitHub Actions to SHAs and run CI on tagpr release PRs by @tokuhirom in https://github.com/tokuhirom/dcv/pull/410
+- Immutable Releases に対応したリリース手順に変更する by @tokuhirom in https://github.com/tokuhirom/dcv/pull/413
+- Make container auto-refresh configurable by @tokuhirom in https://github.com/tokuhirom/dcv/pull/415
+
 ## [v0.4.1](https://github.com/tokuhirom/dcv/compare/v0.4.0...v0.4.1) - 2026-12-19
 
 - Update dependency lefthook to v2.3.3 by @renovate[bot] in https://github.com/tokuhirom/dcv/pull/374
