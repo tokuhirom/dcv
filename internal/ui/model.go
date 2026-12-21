@@ -222,6 +222,11 @@ func NewModel(initialView ViewType) *Model {
 	return m
 }
 
+// SetContainerAutoRefresh controls automatic refresh in container list views.
+func (m *Model) SetContainerAutoRefresh(enabled bool) {
+	m.containerAutoRefresh = enabled
+}
+
 // Init returns an initial command for the application
 // PageSize returns the available page size for scrolling in the current view
 func (m *Model) PageSize() int {

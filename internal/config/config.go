@@ -19,13 +19,17 @@ type GeneralConfig struct {
 	// InitialView specifies which view to show on startup
 	// Valid values: "compose", "docker", "projects"
 	InitialView string `toml:"initial_view"`
+
+	// ContainerAutoRefresh controls automatic refresh in container list views.
+	ContainerAutoRefresh bool `toml:"container_auto_refresh"`
 }
 
 // Default returns the default configuration
 func Default() *Config {
 	return &Config{
 		General: GeneralConfig{
-			InitialView: "docker", // Default to docker container list
+			InitialView:          "docker", // Default to docker container list
+			ContainerAutoRefresh: true,
 		},
 	}
 }

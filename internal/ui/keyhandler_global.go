@@ -33,7 +33,7 @@ func (m *Model) CmdRefresh(_ tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) CmdToggleContainerAutoRefresh(_ tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	m.containerAutoRefresh = !m.containerAutoRefresh
+	m.SetContainerAutoRefresh(!m.containerAutoRefresh)
 	return m, nil
 }
 
