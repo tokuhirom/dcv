@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.1.1](https://github.com/tokuhirom/dcv/compare/v1.1.0...v1.1.1) - 2026-12-26
+
+- Stop tagpr from guessing the version file by @tokuhirom in https://github.com/tokuhirom/dcv/pull/425
+
 ## [v1.1.0](https://github.com/tokuhirom/dcv/compare/v1.0.0...v1.1.0) - 2026-12-26
 
 - Inject the helper that matches the architecture of the container by @tokuhirom in https://github.com/tokuhirom/dcv/pull/422
