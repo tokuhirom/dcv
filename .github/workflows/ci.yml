@@ -35,6 +35,11 @@ jobs:
     - name: Build helper binaries
       run: make build-helpers
     
+    - name: Check that docs/keymap.md is up-to-date
+      run: |
+        go run cmd/generate-docs/main.go docs/keymap.md
+        git diff --exit-code docs/keymap.md
+
     - name: Run golangci-lint
       uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
       with:
@@ -42,7 +47,9 @@ jobs:
         args: --timeout=10m
     
     - name: Run tests
-      run: go test -race -coverprofile=coverage.out -covermode=atomic ./...
+      # -p 1: the integration tests share one Docker daemon, and "docker system df"
+      # fails when another package removes a container at the same time.
+      run: go test -p 1 -race -coverprofile=coverage.out -covermode=atomic ./...
     
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1

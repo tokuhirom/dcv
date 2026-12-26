@@ -11,6 +11,7 @@ import (
 
 func TestCommandExecution_Integration(t *testing.T) {
 	testutil.SkipIfNoDocker(t)
+	testutil.PullImage(t, "alpine:latest")
 
 	run := func(script string) *CommandExecutionViewModel {
 		m := NewModel(DockerContainerListView)
