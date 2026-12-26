@@ -216,6 +216,8 @@ initial_view = "docker"
 container_auto_refresh = true
 ```
 
+dcv does not start if the file contains an unknown key or an invalid value.
+
 ### Example Configuration
 
 ```bash
