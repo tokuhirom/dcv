@@ -1,12 +1,18 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/BurntSushi/toml"
 )
+
+// initialViews are the valid values of initial_view
+var initialViews = []string{"docker", "compose", "projects"}
 
 // Config represents the application configuration
 type Config struct {
@@ -66,11 +72,31 @@ func Load() (*Config, error) {
 	}
 
 	// Parse config file
-	if err := toml.Unmarshal(data, cfg); err != nil {
+	meta, err := toml.Decode(string(data), cfg)
+	if err != nil {
 		return nil, fmt.Errorf("failed to parse config file %s: %w", configPath, err)
+	}
+	if err := validate(cfg, meta.Undecoded()); err != nil {
+		return nil, fmt.Errorf("invalid config file %s: %w", configPath, err)
 	}
 
 	return cfg, nil
+}
+
+// validate rejects what dcv would otherwise silently ignore, such as a typo
+func validate(cfg *Config, unknownKeys []toml.Key) error {
+	var errs []error
+	for _, key := range unknownKeys {
+		errs = append(errs, fmt.Errorf("unknown key %q", key.String()))
+	}
+
+	// An empty initial_view means the default
+	view := cfg.General.InitialView
+	if view != "" && !slices.Contains(initialViews, view) {
+		errs = append(errs, fmt.Errorf("unknown value %q for general.initial_view (valid values: %s)",
+			view, strings.Join(initialViews, ", ")))
+	}
+	return errors.Join(errs...)
 }
 
 // getConfigPath returns the path where config file is located

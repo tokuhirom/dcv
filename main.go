@@ -57,15 +57,8 @@ func main() {
 		initialView = ui.ComposeProcessListView
 	case "projects":
 		initialView = ui.ComposeProjectListView
-	case "docker":
-		initialView = ui.DockerContainerListView
-	case "":
-		// Empty is valid, use default
-		initialView = ui.DockerContainerListView
 	default:
-		slog.Warn("Unknown initial_view in config, using default",
-			slog.String("initial_view", cfg.General.InitialView),
-			slog.String("valid_values", "docker, compose, projects"))
+		// "docker" or empty; config.Load rejects anything else
 		initialView = ui.DockerContainerListView
 	}
 
