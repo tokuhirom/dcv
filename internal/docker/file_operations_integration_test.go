@@ -23,7 +23,7 @@ func TestGetFileContent_Integration(t *testing.T) {
 	require.NoError(t, exec.Command("docker", "exec", name, "sh", "-c",
 		"until [ -e /tmp/ready ]; do sleep 0.1; done").Run())
 
-	fileOps := NewFileOperations(nil)
+	fileOps := NewFileOperations()
 	container := NewContainer(name, name, name, "running")
 
 	for _, path := range []string{"/tmp/file", "/tmp/link"} {

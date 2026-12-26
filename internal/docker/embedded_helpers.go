@@ -26,7 +26,7 @@ func GetHelperBinary(arch string) ([]byte, error) {
 	}
 
 	switch arch {
-	case "amd64", "x86_64":
+	case "amd64", "x86_64", "386": // 386 images run on amd64 hosts
 		if len(helperBinaryAMD64) == 0 {
 			return nil, fmt.Errorf("helper binary for amd64 not embedded (run 'make build-helpers' first)")
 		}

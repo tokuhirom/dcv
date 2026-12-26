@@ -92,6 +92,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.commandExecutionViewModel.Complete(msg.exitCode)
 		return m, nil
 
+	case helperInjectorPreparedMsg:
+		return m, m.helperInjectorViewModel.Prepared(m, msg)
+
 	case helperInjectorStartedMsg:
 		// Start reading output for helper injector
 		return m, m.helperInjectorViewModel.ExecStarted(msg.cmd, msg.stdout, msg.stderr)

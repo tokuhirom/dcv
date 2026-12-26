@@ -9,21 +9,15 @@ import (
 	"io"
 	"log/slog"
 
-	"github.com/docker/docker/client"
-
 	"github.com/tokuhirom/dcv/internal/models"
 )
 
 // FileOperations provides multi-strategy file operations for containers
-type FileOperations struct {
-	client *client.Client
-}
+type FileOperations struct{}
 
 // NewFileOperations creates a new file operations handler
-func NewFileOperations(dockerClient *client.Client) *FileOperations {
-	return &FileOperations{
-		client: dockerClient,
-	}
+func NewFileOperations() *FileOperations {
+	return &FileOperations{}
 }
 
 // ListFiles lists files in a container path using multiple strategies

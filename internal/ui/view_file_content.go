@@ -68,7 +68,7 @@ func (m *FileContentViewModel) LoadContainer(model *Model, container *docker.Con
 	m.container = container
 
 	return func() tea.Msg {
-		content, err := docker.NewFileOperations(nil).GetFileContent(container, path)
+		content, err := docker.NewFileOperations().GetFileContent(container, path)
 		return fileContentLoadedMsg{
 			content: content,
 			path:    path,

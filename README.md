@@ -190,6 +190,9 @@ dcv -debug dcv.log
 # To start with project list: set initial_view = "projects" in config
 ```
 
+dcv runs the `docker` command for everything, so it connects to the same daemon: the current
+`docker context`, or `DOCKER_HOST` / `DOCKER_CONTEXT` if set.
+
 ## Configuration
 
 DCV supports configuration through a TOML file located at:

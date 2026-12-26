@@ -1,21 +1,18 @@
 package ui
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"runtime"
 	"strings"
 
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/docker/docker/client"
 
 	"github.com/tokuhirom/dcv/internal/docker"
 )
@@ -128,7 +125,7 @@ func (m *HelperInjectorViewModel) render(model *Model) string {
 			content.WriteString("\n\n")
 			content.WriteString(lipgloss.NewStyle().Foreground(lipgloss.Color("3")).Render("💡 Tip: Check if the container has write permissions to /"))
 		}
-	} else if m.currentStep > 0 {
+	} else {
 		content.WriteString("\n")
 		content.WriteString(lipgloss.NewStyle().Foreground(lipgloss.Color("3")).Render("⠋ Injecting helper binary..."))
 	}
@@ -181,58 +178,27 @@ func (m *HelperInjectorViewModel) buildCommands(container *docker.Container, tem
 	}
 }
 
-// detectArch tries to detect the container's architecture
-func (m *HelperInjectorViewModel) detectArch(ctx context.Context, dockerClient *client.Client, container *docker.Container) string {
-	// Inspect container to get architecture
-	inspect, err := dockerClient.ContainerInspect(ctx, container.ContainerID())
+// writeHelperTempFile writes the helper binary for the container's architecture
+// to a temporary file and returns its path
+func writeHelperTempFile(container *docker.Container) (string, error) {
+	arch, err := docker.ContainerArch(container)
 	if err != nil {
-		slog.Debug("Failed to inspect container for architecture", "error", err)
-		return ""
-	}
-
-	// Architecture is in format like "amd64", "arm64", etc.
-	if inspect.Platform != "" {
-		// Platform might be like "linux/amd64"
-		parts := strings.Split(inspect.Platform, "/")
-		if len(parts) > 1 {
-			return parts[1]
-		}
-	}
-
-	// Try to get from image config
-	if inspect.Config.Labels != nil {
-		if arch, ok := inspect.Config.Labels["architecture"]; ok {
-			return arch
-		}
-	}
-
-	// Default detection failed
-	return ""
-}
-
-// getHelperTempFile creates a temporary file with the helper binary and returns the temp directory and file path
-func (m *HelperInjectorViewModel) getHelperTempFile(ctx context.Context, dockerClient *client.Client, container *docker.Container) (string, string, error) {
-	// Detect container architecture (default to runtime arch)
-	arch := m.detectArch(ctx, dockerClient, container)
-	if arch == "" {
 		arch = runtime.GOARCH
-		slog.Info("Using runtime architecture",
-			slog.String("arch", arch))
-	} else {
-		slog.Info("Detected container architecture",
-			slog.String("arch", arch))
+		slog.Warn("Failed to detect the container architecture, using that of dcv",
+			slog.String("arch", arch),
+			slog.Any("error", err))
 	}
 
 	// Get the embedded binary
 	binaryData, err := docker.GetHelperBinary(arch)
 	if err != nil {
-		return "", "", fmt.Errorf("failed to get helper binary: %w", err)
+		return "", fmt.Errorf("failed to get helper binary: %w", err)
 	}
 
 	// Create a temporary file directly (not a directory)
 	tempFile, err := os.CreateTemp("", "dcv-helper-*")
 	if err != nil {
-		return "", "", fmt.Errorf("failed to create temp file: %w", err)
+		return "", fmt.Errorf("failed to create temp file: %w", err)
 	}
 	defer func() {
 		_ = tempFile.Close()
@@ -241,19 +207,16 @@ func (m *HelperInjectorViewModel) getHelperTempFile(ctx context.Context, dockerC
 	// Write the binary data
 	if _, err := tempFile.Write(binaryData); err != nil {
 		_ = os.Remove(tempFile.Name())
-		return "", "", fmt.Errorf("failed to write helper binary to temp file: %w", err)
+		return "", fmt.Errorf("failed to write helper binary to temp file: %w", err)
 	}
 
 	// Make it executable
 	if err := tempFile.Chmod(0755); err != nil {
 		_ = os.Remove(tempFile.Name())
-		return "", "", fmt.Errorf("failed to make temp file executable: %w", err)
+		return "", fmt.Errorf("failed to make temp file executable: %w", err)
 	}
 
-	// Get the directory for cleanup purposes
-	tempDir := filepath.Dir(tempFile.Name())
-
-	return tempDir, tempFile.Name(), nil
+	return tempFile.Name(), nil
 }
 
 // HandleInjectHelper starts the helper injection process
@@ -270,26 +233,38 @@ func (m *HelperInjectorViewModel) HandleInjectHelper(model *Model, container *do
 	m.currentCmdStr = ""
 	m.helperPath = "/.dcv-helper"
 
-	// Build commands using the moved logic
-	if model.dockerSDKClient == nil {
-		m.err = fmt.Errorf("docker SDK client not available")
+	m.currentCmd = nil
+	m.commands = nil
+	m.pendingCommands = nil
+	m.totalSteps = 0
+
+	// Detecting the architecture runs docker, which can be slow with a remote
+	// daemon, so do not block the UI on it.
+	return func() tea.Msg {
+		tempFile, err := writeHelperTempFile(container)
+		return helperInjectorPreparedMsg{container: container, tempFile: tempFile, err: err}
+	}
+}
+
+// Prepared starts the injection once the helper binary is ready to copy
+func (m *HelperInjectorViewModel) Prepared(model *Model, msg helperInjectorPreparedMsg) tea.Cmd {
+	if model.currentView != HelperInjectorView || m.container != msg.container {
+		// The user left the view in the meantime
+		if msg.tempFile != "" {
+			if err := os.Remove(msg.tempFile); err != nil {
+				slog.Debug("Failed to clean up temp file", "error", err, "path", msg.tempFile)
+			}
+		}
+		return nil
+	}
+	if msg.err != nil {
+		m.err = msg.err
 		m.done = true
 		return nil
 	}
 
-	// Get temporary file path for helper binary
-	ctx := context.Background()
-	_, tempFile, err := m.getHelperTempFile(ctx, model.dockerSDKClient, container)
-	if err != nil {
-		m.err = err
-		m.done = true
-		return nil
-	}
-	m.tempFile = tempFile // Store for cleanup later
-	slog.Info("Wrote temporary file",
-		slog.String("tempFile", tempFile))
-
-	m.commands = m.buildCommands(container, tempFile)
+	m.tempFile = msg.tempFile // Store for cleanup later
+	m.commands = m.buildCommands(msg.container, msg.tempFile)
 	m.totalSteps = len(m.commands)
 	m.pendingCommands = m.commands
 
