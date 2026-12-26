@@ -55,7 +55,7 @@ func main() {
 	_, err = p.Run()
 	m.Shutdown()
 	if err != nil {
-		fmt.Printf("Error running program: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error running program: %v\n", err)
 		os.Exit(1)
 	}
 }
