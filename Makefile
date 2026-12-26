@@ -5,7 +5,7 @@ all: build-helpers
 
 # Run tests
 test:
-	go test -v ./...
+	go test -p 1 -v ./...
 
 # Format code with golangci-lint
 fmt:

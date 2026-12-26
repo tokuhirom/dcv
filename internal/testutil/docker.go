@@ -19,3 +19,12 @@ func SkipIfNoDocker(t *testing.T) {
 		t.Skip("Docker is not available, skipping integration test")
 	}
 }
+
+// PullImage makes the image available locally. Tests that check the output of
+// "docker run" need it, because docker writes the pull progress to stderr.
+func PullImage(t *testing.T, image string) {
+	t.Helper()
+	if out, err := exec.Command("docker", "pull", "-q", image).CombinedOutput(); err != nil {
+		t.Fatalf("Failed to pull %s: %v: %s", image, err, out)
+	}
+}
