@@ -49,7 +49,7 @@ View and manage Docker Compose containers
 | `/` | search | :search |
 | `n` | next match | :next-search-result |
 | `N` | prev match | :prev-search-result |
-| `H` | inject helper binary | :inject-helper |
+| `I` | inject helper binary | :inject-helper |
 
 ### Docker Container List
 
@@ -80,7 +80,7 @@ View and manage all Docker containers
 | `/` | search | :search |
 | `n` | next match | :next-search-result |
 | `N` | prev match | :prev-search-result |
-| `H` | inject helper binary | :inject-helper |
+| `I` | inject helper binary | :inject-helper |
 
 ### Log View
 
@@ -292,7 +292,7 @@ View containers inside dind containers
 | `/` | search | :search |
 | `n` | next match | :next-search-result |
 | `N` | prev match | :prev-search-result |
-| `H` | inject helper binary | :inject-helper |
+| `I` | inject helper binary | :inject-helper |
 
 ### Command Execution
 
@@ -310,21 +310,19 @@ View command execution output
 
 ## Command Mode
 
-Enter command mode by pressing `:`. Available commands:
+Enter command mode by pressing `:`. Every command listed above is available in its view, plus:
 
 | Command | Description |
 |---------|-------------|
 | `:q` or `:quit` | Quit DCV |
 | `:q!` or `:quit!` | Force quit without confirmation |
-| `:help commands` | List all available commands |
-| `:set all` | Show all containers (including stopped) |
-| `:set noall` | Hide stopped containers |
+| `:h` or `:help` | Show the keys and commands of the current view |
 
 ## Tips
 
 - Most views support vim-style navigation (`j`/`k` for down/up)
 - Press `?` in any view to see context-specific help
-- Press `ESC` or `q` to go back to the previous view
+- Press `ESC` to go back to the previous view
 - Press `H` to toggle the navigation bar visibility
 - Press `left` or `right` on a tab view to switch tabs
 - In process list views, press `x` to see available actions for a container

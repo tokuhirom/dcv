@@ -52,6 +52,7 @@ type StatsViewModel struct {
 	sortReverse     bool
 	autoRefresh     bool
 	refreshInterval time.Duration
+	autoRefreshSeq  uint64 // identifies the current refresh loop
 }
 
 // Update handles messages for the stats view
@@ -186,7 +187,10 @@ func (m *StatsViewModel) Loaded(model *Model, stats []models.ContainerStats) {
 }
 
 func (m *StatsViewModel) sortStats() {
-	sort.Slice(m.stats, func(i, j int) bool {
+	sort.SliceStable(m.stats, func(i, j int) bool {
+		if m.sortReverse {
+			i, j = j, i
+		}
 		var less bool
 		switch m.sortField {
 		case StatsSortByName:
@@ -203,9 +207,6 @@ func (m *StatsViewModel) sortStats() {
 			less = m.stats[i].Name < m.stats[j].Name
 		}
 
-		if m.sortReverse {
-			return !less
-		}
 		return less
 	})
 }
@@ -300,9 +301,16 @@ func (m *StatsViewModel) HandleToggleAutoRefresh() {
 	m.autoRefresh = !m.autoRefresh
 }
 
-// startAutoRefresh returns a command to trigger periodic refresh
+// startAutoRefresh starts a new periodic refresh loop, replacing any previous one
 func (m *StatsViewModel) startAutoRefresh() tea.Cmd {
+	m.autoRefreshSeq++
+	return m.nextAutoRefresh()
+}
+
+// nextAutoRefresh schedules the next tick of the current refresh loop
+func (m *StatsViewModel) nextAutoRefresh() tea.Cmd {
+	seq := m.autoRefreshSeq
 	return tea.Tick(m.refreshInterval, func(time.Time) tea.Msg {
-		return autoRefreshTickMsg{}
+		return autoRefreshTickMsg{seq: seq}
 	})
 }

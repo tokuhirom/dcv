@@ -52,7 +52,9 @@ func main() {
 	m := ui.NewModel(initialView)
 	m.SetContainerAutoRefresh(cfg.General.ContainerAutoRefresh)
 	p := tea.NewProgram(m)
-	if _, err := p.Run(); err != nil {
+	_, err = p.Run()
+	m.Shutdown()
+	if err != nil {
 		fmt.Printf("Error running program: %v\n", err)
 		os.Exit(1)
 	}

@@ -53,7 +53,7 @@ func (m *ComposeProjectActionViewModel) Initialize(project *models.ComposeProjec
 			Description: "Update containers (up -d)",
 			Aggressive:  false,
 			Handler: func(model *Model, p models.ComposeProject) tea.Cmd {
-				args := []string{"compose", "-p", p.Name, "up", "-d"}
+				args := p.ComposeArgs("up", "-d")
 				return model.commandExecutionViewModel.ExecuteCommand(model, false, args...)
 			},
 		})
@@ -97,7 +97,7 @@ func (m *ComposeProjectActionViewModel) Initialize(project *models.ComposeProjec
 			Description: "Create and start containers",
 			Aggressive:  false,
 			Handler: func(model *Model, p models.ComposeProject) tea.Cmd {
-				args := []string{"compose", "-p", p.Name, "up", "-d"}
+				args := p.ComposeArgs("up", "-d")
 				return model.commandExecutionViewModel.ExecuteCommand(model, false, args...)
 			},
 		})
@@ -121,7 +121,7 @@ func (m *ComposeProjectActionViewModel) Initialize(project *models.ComposeProjec
 		Description: "Build or rebuild services",
 		Aggressive:  false,
 		Handler: func(model *Model, p models.ComposeProject) tea.Cmd {
-			args := []string{"compose", "-f", p.ConfigFiles, "build"}
+			args := p.ComposeArgs("build")
 			return model.commandExecutionViewModel.ExecuteCommand(model, false, args...)
 		},
 	})
@@ -133,7 +133,7 @@ func (m *ComposeProjectActionViewModel) Initialize(project *models.ComposeProjec
 		Description: "Pull service images",
 		Aggressive:  false,
 		Handler: func(model *Model, p models.ComposeProject) tea.Cmd {
-			args := []string{"compose", "-f", p.ConfigFiles, "pull"}
+			args := p.ComposeArgs("pull")
 			return model.commandExecutionViewModel.ExecuteCommand(model, false, args...)
 		},
 	})

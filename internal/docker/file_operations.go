@@ -1,8 +1,12 @@
 package docker
 
 import (
+	"archive/tar"
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 
 	"github.com/docker/docker/client"
@@ -83,54 +87,62 @@ func (fo *FileOperations) listFilesWithHelper(ctx context.Context, container *Co
 	return files, nil
 }
 
-// GetFileContent retrieves file content from a container using multiple strategies
-func (fo *FileOperations) GetFileContent(ctx context.Context, containerID, filePath string) (string, error) {
-	// Strategy 1: Try native cat command first
-	content, err := fo.getFileContentNative(ctx, containerID, filePath)
+// GetFileContent retrieves file content from a container. docker cp works even
+// when the container is stopped or has no shell; cat covers the files docker cp
+// cannot copy, such as those under /proc.
+func (fo *FileOperations) GetFileContent(container *Container, filePath string) (string, error) {
+	output, err := ExecuteCaptured(copyToStdoutArgs(container, filePath)...)
 	if err == nil {
-		return content, nil
+		content, err := extractFileFromTar(output)
+		if err == nil {
+			return content, nil
+		}
+		if errors.Is(err, errIsDirectory) {
+			return "", fmt.Errorf("%s: %w", filePath, err)
+		}
+		slog.Debug("Failed to read docker cp output, trying cat", slog.Any("error", err))
+	} else {
+		slog.Debug("docker cp failed, trying cat", slog.Any("error", err))
 	}
 
-	slog.Debug("Native cat failed, trying helper injection", "error", err)
-
-	// Strategy 2: Try helper injection
-	content, err = fo.getFileContentWithHelper(ctx, containerID, filePath)
-	if err == nil {
-		return content, nil
+	output, err = ExecuteCaptured(container.OperationArgs("exec", "cat", filePath)...)
+	if err != nil {
+		return "", fmt.Errorf("failed to read file: %w", err)
 	}
-
-	slog.Debug("Helper injection failed", "error", err)
-
-	// All strategies failed
-	return "", fmt.Errorf("unable to read file: native cat and helper injection both failed")
+	return string(output), nil
 }
 
-// getFileContentNative tries to get file content using the native cat command
-func (fo *FileOperations) getFileContentNative(ctx context.Context, containerID, filePath string) (string, error) {
-	// Create a temporary container for executing the cat command
-	container := NewContainer(containerID, "", "", "")
-	args := container.OperationArgs("exec", "cat", filePath)
-	outputBytes, err := ExecuteCaptured(args...)
-	if err != nil {
-		return "", fmt.Errorf("native cat failed: %w", err)
+// copyToStdoutArgs returns the docker arguments that write filePath to stdout
+// as a tar archive, following symbolic links.
+func copyToStdoutArgs(container *Container, filePath string) []string {
+	args := []string{"cp", "--follow-link", fmt.Sprintf("%s:%s", container.containerID, filePath), "-"}
+	if container.isDind {
+		return append([]string{"exec", container.hostContainerID, "docker"}, args...)
 	}
-	return string(outputBytes), nil
+	return args
 }
 
-// getFileContentWithHelper gets file content using docker cp command
-func (fo *FileOperations) getFileContentWithHelper(ctx context.Context, containerID, filePath string) (string, error) {
-	// Use docker cp to extract the file content
-	// docker cp CONTAINER:PATH - outputs to stdout
-	args := []string{"docker", "cp", fmt.Sprintf("%s:%s", containerID, filePath), "-"}
-	captured, err := ExecuteCaptured(args...)
-	if err != nil {
-		return "", fmt.Errorf("docker cp failed: %w", err)
-	}
+var errIsDirectory = errors.New("is a directory")
 
-	// The output is in tar format, so we need to extract the actual file content
-	// For simplicity, we'll just return the raw output for now
-	// TODO: Properly extract content from tar format
-	return string(captured), nil
+// extractFileFromTar returns the content of the only file in a docker cp archive
+func extractFileFromTar(archive []byte) (string, error) {
+	reader := tar.NewReader(bytes.NewReader(archive))
+	header, err := reader.Next()
+	if err != nil {
+		return "", fmt.Errorf("failed to read tar archive: %w", err)
+	}
+	switch header.Typeflag {
+	case tar.TypeReg:
+	case tar.TypeDir:
+		return "", errIsDirectory
+	default:
+		return "", fmt.Errorf("not a regular file: %s", header.Name)
+	}
+	content, err := io.ReadAll(reader)
+	if err != nil {
+		return "", fmt.Errorf("failed to read tar archive: %w", err)
+	}
+	return string(content), nil
 }
 
 // parseHelperLsOutput parses the output from our helper's ls command

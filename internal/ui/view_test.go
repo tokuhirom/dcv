@@ -314,7 +314,7 @@ func TestViewWithNoContainers(t *testing.T) {
 	availableHeight := m.Height - 2
 	view := m.composeProcessListViewModel.render(&m, availableHeight)
 	assert.Contains(t, view, "No containers found")
-	assert.Contains(t, view, "Press u to start services or p to switch to project list")
+	assert.Contains(t, view, "Press a to include stopped containers or 2 to switch to the project list")
 }
 
 func TestTableRendering(t *testing.T) {

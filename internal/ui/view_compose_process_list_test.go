@@ -20,8 +20,8 @@ func TestComposeProcessListView_Rendering(t *testing.T) {
 		// Test the render function directly
 		output := m.composeProcessListViewModel.render(m, 20)
 		assert.Contains(t, output, "No containers found")
-		assert.Contains(t, output, "Press u to start services")
-		assert.Contains(t, output, "or p to switch to project list")
+		assert.Contains(t, output, "Press a to include stopped containers")
+		assert.Contains(t, output, "or 2 to switch to the project list")
 	})
 
 	t.Run("displays container list table", func(t *testing.T) {

@@ -59,6 +59,7 @@ type TopViewModel struct {
 	scrollY         int
 	autoRefresh     bool
 	refreshInterval time.Duration
+	autoRefreshSeq  uint64 // identifies the current refresh loop
 
 	container *docker.Container
 }
@@ -219,7 +220,10 @@ func (m *TopViewModel) renderProcess(p *models.Process) string {
 }
 
 func (m *TopViewModel) sortProcesses() {
-	sort.Slice(m.processes, func(i, j int) bool {
+	sort.SliceStable(m.processes, func(i, j int) bool {
+		if m.sortReverse {
+			i, j = j, i
+		}
 		var less bool
 		switch m.sortField {
 		case SortByPID:
@@ -240,9 +244,6 @@ func (m *TopViewModel) sortProcesses() {
 			less = pid1 < pid2
 		}
 
-		if m.sortReverse {
-			return !less
-		}
 		return less
 	})
 }
@@ -250,6 +251,7 @@ func (m *TopViewModel) sortProcesses() {
 // Load switches to the top view and loads process info
 func (m *TopViewModel) Load(model *Model, container *docker.Container) tea.Cmd {
 	m.container = container
+	m.scrollY = 0
 	m.autoRefresh = true                // Enable auto-refresh by default
 	m.refreshInterval = 2 * time.Second // Default refresh interval
 	model.SwitchView(TopView)
@@ -366,7 +368,8 @@ func (m *TopViewModel) HandleBack(model *Model) tea.Cmd {
 func (m *TopViewModel) Loaded(processes []models.Process, stats *models.ContainerStats) {
 	m.processes = processes
 	m.containerStats = stats
-	m.scrollY = 0
+	// Keep the scroll position: this also runs on every auto-refresh.
+	m.scrollY = max(0, min(m.scrollY, len(processes)-1))
 }
 
 func (m *TopViewModel) Title() string {
@@ -447,9 +450,16 @@ func (m *TopViewModel) HandleToggleAutoRefresh() {
 	m.autoRefresh = !m.autoRefresh
 }
 
-// startAutoRefresh returns a command to trigger periodic refresh
+// startAutoRefresh starts a new periodic refresh loop, replacing any previous one
 func (m *TopViewModel) startAutoRefresh() tea.Cmd {
+	m.autoRefreshSeq++
+	return m.nextAutoRefresh()
+}
+
+// nextAutoRefresh schedules the next tick of the current refresh loop
+func (m *TopViewModel) nextAutoRefresh() tea.Cmd {
+	seq := m.autoRefreshSeq
 	return tea.Tick(m.refreshInterval, func(time.Time) tea.Msg {
-		return autoRefreshTickMsg{}
+		return autoRefreshTickMsg{seq: seq}
 	})
 }

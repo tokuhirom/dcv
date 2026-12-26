@@ -47,7 +47,7 @@ func (m *CommandActionViewModel) Initialize(container *docker.Container) {
 	})
 
 	m.actions = append(m.actions, CommandAction{
-		Key:         "I",
+		Key:         "i",
 		Name:        "Inspect",
 		Description: "View container configuration",
 		Aggressive:  false,
@@ -69,7 +69,7 @@ func (m *CommandActionViewModel) Initialize(container *docker.Container) {
 	})
 
 	m.actions = append(m.actions, CommandAction{
-		Key:         "H",
+		Key:         "I",
 		Name:        "Inject Helper",
 		Description: "Inject helper binary for file operations",
 		Aggressive:  false,

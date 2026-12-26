@@ -97,20 +97,18 @@ func generateKeymapDocumentation() string {
 	}
 
 	sb.WriteString("## Command Mode\n\n")
-	sb.WriteString("Enter command mode by pressing `:`. Available commands:\n\n")
+	sb.WriteString("Enter command mode by pressing `:`. Every command listed above is available in its view, plus:\n\n")
 	sb.WriteString("| Command | Description |\n")
 	sb.WriteString("|---------|-------------|\n")
 	sb.WriteString("| `:q` or `:quit` | Quit DCV |\n")
 	sb.WriteString("| `:q!` or `:quit!` | Force quit without confirmation |\n")
-	sb.WriteString("| `:help commands` | List all available commands |\n")
-	sb.WriteString("| `:set all` | Show all containers (including stopped) |\n")
-	sb.WriteString("| `:set noall` | Hide stopped containers |\n")
+	sb.WriteString("| `:h` or `:help` | Show the keys and commands of the current view |\n")
 	sb.WriteString("\n")
 
 	sb.WriteString("## Tips\n\n")
 	sb.WriteString("- Most views support vim-style navigation (`j`/`k` for down/up)\n")
 	sb.WriteString("- Press `?` in any view to see context-specific help\n")
-	sb.WriteString("- Press `ESC` or `q` to go back to the previous view\n")
+	sb.WriteString("- Press `ESC` to go back to the previous view\n")
 	sb.WriteString("- Press `H` to toggle the navigation bar visibility\n")
 	sb.WriteString("- Press `left` or `right` on a tab view to switch tabs\n")
 	sb.WriteString("- In process list views, press `x` to see available actions for a container\n")

@@ -1,6 +1,7 @@
 package docker
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -26,16 +27,20 @@ func ExecuteCaptured(args ...string) ([]byte, error) {
 	startTime := time.Now()
 	cmdStr := strings.Join(cmd.Args, " ")
 
-	output, err := cmd.CombinedOutput()
+	// Keep stderr apart: docker prints warnings there even on success, and they
+	// would corrupt the JSON or the file content on stdout.
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	output, err := cmd.Output()
 	duration := time.Since(startTime)
 
 	if err != nil {
 		var exitErr *exec.ExitError
 		if errors.As(err, &exitErr) {
 			exitCode := exitErr.ExitCode()
-			return nil, fmt.Errorf("command failed with exit code %d: %w\n%s", exitCode, err, output)
+			return nil, fmt.Errorf("command failed with exit code %d: %w\n%s", exitCode, err, stderr.String())
 		}
-		return nil, fmt.Errorf("command execution failed: %w\n%s", err, output)
+		return nil, fmt.Errorf("command execution failed: %w\n%s", err, stderr.String())
 	}
 
 	slog.Debug("Executed command",

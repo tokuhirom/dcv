@@ -18,7 +18,8 @@ type logReader struct {
 	cmd    *exec.Cmd
 	stdout io.ReadCloser
 	stderr io.ReadCloser
-	lines  []string
+	lines  []string // lines not yet handed to the UI
+	total  int      // number of lines read so far
 	mu     sync.Mutex
 	done   bool
 }
@@ -71,47 +72,27 @@ func (lr *logReader) readLogs() {
 	go func() {
 		defer wg.Done()
 		slog.Debug("Log reader started for stdout.")
-		scanner := bufio.NewScanner(lr.stdout)
-		for scanner.Scan() {
-			got := scanner.Text()
-			slog.Debug("Got stdout line",
-				slog.String("line", got))
-			lr.mu.Lock()
-			lr.lines = append(lr.lines, got)
-			lr.mu.Unlock()
+		if err := readLines(lr.stdout, lr.appendLine); err != nil {
+			lr.appendLine(fmt.Sprintf("[ERROR reading stdout: %v]", err))
 		}
 		slog.Debug("Log reader finished(stdout).")
-		if err := scanner.Err(); err != nil {
-			lr.mu.Lock()
-			lr.lines = append(lr.lines, fmt.Sprintf("[ERROR reading stdout: %v]", err))
-			lr.mu.Unlock()
-		}
 	}()
 
 	// Read stderr
 	go func() {
 		defer wg.Done()
 		slog.Debug("Log reader started for stderr.")
-		scanner := bufio.NewScanner(lr.stderr)
-		for scanner.Scan() {
-			slog.Debug("Got stderr line")
-			lr.mu.Lock()
-			lr.lines = append(lr.lines, fmt.Sprintf("[STDERR] %s", scanner.Text()))
-			lr.mu.Unlock()
+		if err := readLines(lr.stderr, func(line string) {
+			lr.appendLine("[STDERR] " + line)
+		}); err != nil {
+			lr.appendLine(fmt.Sprintf("[ERROR reading stderr: %v]", err))
 		}
 		slog.Debug("Log reader finished(stderr).")
-		if err := scanner.Err(); err != nil {
-			lr.mu.Lock()
-			lr.lines = append(lr.lines, fmt.Sprintf("[ERROR reading stderr: %v]", err))
-			lr.mu.Unlock()
-		}
 	}()
 
 	wg.Wait()
 	if err := lr.cmd.Wait(); err != nil {
-		lr.mu.Lock()
-		lr.lines = append(lr.lines, fmt.Sprintf("[ERROR: Command failed: %v]", err))
-		lr.mu.Unlock()
+		lr.appendLine(fmt.Sprintf("[ERROR: Command failed: %v]", err))
 	}
 
 	slog.Debug("Log reader finished(wait).")
@@ -120,22 +101,44 @@ func (lr *logReader) readLogs() {
 	lr.mu.Unlock()
 }
 
-// getNewLines returns any new log lines
-func (lr *logReader) getNewLines(lastIndex int) ([]string, int, bool) {
+// readLines calls emit for every line in r. Unlike bufio.Scanner it has no
+// limit on the line length, so one huge log record does not end the stream.
+func readLines(r io.Reader, emit func(string)) error {
+	reader := bufio.NewReader(r)
+	for {
+		line, err := reader.ReadString('\n')
+		if line != "" {
+			emit(strings.TrimRight(line, "\r\n"))
+		}
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
+
+func (lr *logReader) appendLine(line string) {
+	lr.mu.Lock()
+	defer lr.mu.Unlock()
+	lr.lines = append(lr.lines, line)
+	lr.total++
+}
+
+// takeNewLines hands over the lines read since the last call. The reader does
+// not keep them, so following a container for a long time uses bounded memory.
+func (lr *logReader) takeNewLines() (lines []string, total int, done bool) {
 	lr.mu.Lock()
 	defer lr.mu.Unlock()
 
-	if lastIndex >= len(lr.lines) {
-		return nil, lastIndex, lr.done
-	}
-
-	newLines := lr.lines[lastIndex:]
-	return newLines, len(lr.lines), lr.done
+	lines = lr.lines
+	lr.lines = nil
+	return lines, lr.total, lr.done
 }
 
 type LogReaderManager struct {
 	logReaderMu     sync.Mutex
-	lastLogIndex    int
 	activeLogReader *logReader
 
 	// wrapText controls whether long log lines wrap to the terminal width.
@@ -174,12 +177,18 @@ func (lrm *LogReaderManager) streamLogsReal(cmd *exec.Cmd) tea.Cmd {
 		}
 
 		lrm.activeLogReader = lr
-		lrm.lastLogIndex = 0
 
 		// Send command info message
 		cmdStr := strings.Join(lr.cmd.Args, " ")
-		return commandExecutedMsg{command: cmdStr}
+		return commandExecutedMsg{command: cmdStr, reader: lr}
 	}
+}
+
+// isActiveLogReader reports whether reader is the stream being displayed.
+func (lrm *LogReaderManager) isActiveLogReader(reader *logReader) bool {
+	lrm.logReaderMu.Lock()
+	defer lrm.logReaderMu.Unlock()
+	return lrm.activeLogReader == reader
 }
 
 // stopLogReader stops the active log reader
@@ -195,42 +204,40 @@ func (lrm *LogReaderManager) stopLogReader() {
 			// Don't wait here as it might block
 		}
 		lrm.activeLogReader = nil
-		lrm.lastLogIndex = 0 // Reset the index too
 	}
 }
 
-// pollForLogs polls for new log lines
-func (lrm *LogReaderManager) pollForLogs() tea.Cmd {
+// pollForLogs polls reader for new log lines. Polling ends when the log stream
+// ends, or when reader is no longer the active one (the user left the log view
+// or opened the logs of another container).
+func (lrm *LogReaderManager) pollForLogs(reader *logReader) tea.Cmd {
 	return func() tea.Msg {
 		lrm.logReaderMu.Lock()
 		defer lrm.logReaderMu.Unlock()
 
-		if lrm.activeLogReader == nil {
-			// Don't log here as we don't have access to client
-			return logLinesMsg{lines: []string{"[Log reader stopped]"}}
+		if reader == nil || lrm.activeLogReader != reader {
+			return nil
 		}
 
-		newLines, newIndex, done := lrm.activeLogReader.getNewLines(lrm.lastLogIndex)
-		lrm.lastLogIndex = newIndex
+		newLines, total, done := reader.takeNewLines()
 		slog.Debug("Got new log lines",
 			slog.Int("newLinesCount", len(newLines)))
 
 		if len(newLines) > 0 {
 			// Return all new lines at once
-			return logLinesMsg{lines: newLines}
+			return logLinesMsg{lines: newLines, reader: reader}
 		}
 
 		if done {
 			// Log streaming finished
-			if lrm.lastLogIndex == 0 {
-				lrm.activeLogReader = nil
+			lrm.activeLogReader = nil
+			if total == 0 {
 				return logLinesMsg{lines: []string{"[No logs available for this container]"}}
 			}
-			lrm.activeLogReader = nil
 			return nil
 		}
 
 		// No new lines, continue polling
-		return pollLogsContinueMsg{}
+		return pollLogsContinueMsg{reader: reader}
 	}
 }

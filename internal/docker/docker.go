@@ -1,7 +1,6 @@
 package docker
 
 import (
-	"context"
 	"fmt"
 	"log/slog"
 	"os"
@@ -11,25 +10,10 @@ import (
 	"github.com/tokuhirom/dcv/internal/models"
 )
 
-type Client struct {
-	fileOps *FileOperations
-}
+type Client struct{}
 
 func NewClient() *Client {
-	return &Client{
-		fileOps: NewFileOperations(nil),
-	}
-}
-
-// ListContainerFiles lists files in a container directory
-func (c *Client) ListContainerFiles(containerID, path string) ([]models.ContainerFile, error) {
-	container := NewContainer(containerID, "", "", "")
-	return c.fileOps.ListFiles(context.TODO(), container, path)
-}
-
-// GetFileContent retrieves file content from a container
-func (c *Client) GetFileContent(containerID, filePath string) (string, error) {
-	return c.fileOps.GetFileContent(context.TODO(), containerID, filePath)
+	return &Client{}
 }
 
 // ListComposeContainers lists containers for a Docker Compose project
@@ -42,10 +26,6 @@ func (c *Client) ListComposeContainers(projectName string, showAll bool) ([]mode
 
 	output, err := ExecuteCaptured(args...)
 	if err != nil {
-		// Check if it's just empty (no containers)
-		if len(output) == 0 || string(output) == "" {
-			return []models.ComposeContainer{}, nil
-		}
 		return nil, fmt.Errorf("failed to ExecuteCaptured docker compose ps: %w\nOutput: %s", err, string(output))
 	}
 
@@ -75,9 +55,9 @@ func (c *Client) ListDindContainers(hostContainerID string, showAll bool) ([]mod
 	return containers, nil
 }
 
-// ListComposeProjects lists all Docker Compose projects
+// ListComposeProjects lists all Docker Compose projects, including stopped ones
 func (c *Client) ListComposeProjects() ([]models.ComposeProject, error) {
-	output, err := ExecuteCaptured("compose", "ls", "--format", "json")
+	output, err := ExecuteCaptured("compose", "ls", "--all", "--format", "json")
 	if err != nil {
 		return nil, fmt.Errorf("failed to ExecuteCaptured docker compose ls: %w\nOutput: %s", err, string(output))
 	}
