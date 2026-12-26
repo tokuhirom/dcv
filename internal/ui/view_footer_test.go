@@ -107,7 +107,7 @@ func TestViewFooter(t *testing.T) {
 
 		model.currentView = HelpView
 		footer := model.viewFooter()
-		assert.Contains(t, footer, "Press ESC or q to go back")
+		assert.Contains(t, footer, "Press ESC to go back")
 		assert.NotContains(t, footer, "Press ? for help")
 		assert.NotContains(t, footer, "Press x for actions")
 	})

@@ -365,7 +365,7 @@ func (m *Model) viewFooter() string {
 	} else if m.commandViewModel.commandMode {
 		return m.commandViewModel.RenderCmdLine()
 	} else if m.currentView == HelpView {
-		return helpStyle.Render("Press ESC or q to go back")
+		return helpStyle.Render("Press ESC to go back")
 	} else {
 		// Check if current view supports container search and is in search mode
 		vm := m.GetCurrentViewModel()

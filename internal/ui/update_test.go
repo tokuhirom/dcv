@@ -502,11 +502,13 @@ func TestUpdateMessages(t *testing.T) {
 	newModel, cmd := m.Update(logLinesMsg{lines: []string{"[Log reader stopped]"}})
 	m = newModel.(*Model)
 	assert.Contains(t, m.logViewModel.logs, "[Log reader stopped]")
-	assert.NotNil(t, cmd) // logLinesMsg always returns a command to continue polling
+	assert.Nil(t, cmd) // No reader to continue polling
 
 	// Test log lines message (for actual log streaming)
 	m.logViewModel.logs = []string{} // Reset logs
-	newModel, cmd = m.Update(logLinesMsg{lines: []string{"log line 1", "log line 2"}})
+	reader := &logReader{}
+	m.logViewModel.activeLogReader = reader
+	newModel, cmd = m.Update(logLinesMsg{lines: []string{"log line 1", "log line 2"}, reader: reader})
 	m = newModel.(*Model)
 	assert.Contains(t, m.logViewModel.logs, "log line 1")
 	assert.Contains(t, m.logViewModel.logs, "log line 2")

@@ -31,7 +31,7 @@ func (m *Model) useComposeProjectAware(cb func(project *models.ComposeProject) t
 // CmdComposeUp runs docker compose up -d for the selected project
 func (m *Model) CmdComposeUp(_ tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	return m, m.useComposeProjectAware(func(project *models.ComposeProject) tea.Cmd {
-		args := []string{"compose", "-p", project.Name, "up", "-d"}
+		args := project.ComposeArgs("up", "-d")
 		return m.commandExecutionViewModel.ExecuteCommand(m, false, args...) // up is not aggressive
 	})
 }
@@ -71,7 +71,7 @@ func (m *Model) CmdComposeRestart(_ tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 // CmdComposeBuild runs docker compose build for the selected project
 func (m *Model) CmdComposeBuild(_ tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	return m, m.useComposeProjectAware(func(project *models.ComposeProject) tea.Cmd {
-		args := []string{"compose", "-f", project.ConfigFiles, "build"}
+		args := project.ComposeArgs("build")
 		return m.commandExecutionViewModel.ExecuteCommand(m, false, args...) // build is not aggressive
 	})
 }
@@ -79,7 +79,7 @@ func (m *Model) CmdComposeBuild(_ tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 // CmdComposePull runs docker compose pull for the selected project
 func (m *Model) CmdComposePull(_ tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	return m, m.useComposeProjectAware(func(project *models.ComposeProject) tea.Cmd {
-		args := []string{"compose", "-f", project.ConfigFiles, "pull"}
+		args := project.ComposeArgs("pull")
 		return m.commandExecutionViewModel.ExecuteCommand(m, false, args...) // pull is not aggressive
 	})
 }

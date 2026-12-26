@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"strings"
 
@@ -21,6 +22,7 @@ type CommandExecutionViewModel struct {
 	exitCode            int
 	cmdString           string
 	reader              *bufio.Reader
+	outputPipe          io.Closer
 	pendingConfirmation bool
 	pendingArgs         []string
 }
@@ -175,48 +177,40 @@ func (m *CommandExecutionViewModel) ExecuteCommand(model *Model, aggressive bool
 		return nil
 	}
 
-	return func() tea.Msg {
-		m.cmdString = fmt.Sprintf("docker %s", strings.Join(args, " "))
+	return m.startCommand(args)
+}
 
-		// Create the command based on operation
+// startCommand runs docker with args and streams its output to this view
+func (m *CommandExecutionViewModel) startCommand(args []string) tea.Cmd {
+	m.cmdString = fmt.Sprintf("docker %s", strings.Join(args, " "))
+
+	return func() tea.Msg {
 		cmd := exec.Command("docker", args...)
 
-		// Create pipes for stdout and stderr
-		stdout, err := cmd.StdoutPipe()
+		// Share one pipe between stdout and stderr. docker compose reports its
+		// progress on stderr, so both must be shown as they are written.
+		output, w, err := os.Pipe()
 		if err != nil {
-			return errorMsg{err: fmt.Errorf("failed to create stdout pipe: %w", err)}
+			return errorMsg{err: fmt.Errorf("failed to create output pipe: %w", err)}
 		}
-		stderr, err := cmd.StderrPipe()
-		if err != nil {
-			return errorMsg{err: fmt.Errorf("failed to create stderr pipe: %w", err)}
-		}
+		cmd.Stdout = w
+		cmd.Stderr = w
 
-		// Start the command
-		if err := cmd.Start(); err != nil {
+		err = cmd.Start()
+		_ = w.Close() // The child has its own copy
+		if err != nil {
+			_ = output.Close()
 			return errorMsg{err: fmt.Errorf("failed to start command: %w", err)}
 		}
 
-		// Store the command reference and output channel
-		return commandExecStartedMsg{cmd: cmd, stdout: stdout, stderr: stderr}
+		return commandExecStartedMsg{cmd: cmd, output: output}
 	}
 }
 
-func (m *CommandExecutionViewModel) ExecuteComposeCommand(model *Model, projectName string, operation string) tea.Cmd {
-	switch operation {
-	case "up":
-		args := []string{"compose", "-p", projectName, "up", "-d"}
-		return m.ExecuteCommand(model, false, args...) // up is not aggressive
-	case "down":
-		args := []string{"compose", "-p", projectName, "down"}
-		return m.ExecuteCommand(model, true, args...) // down is aggressive
-	default:
-		return nil
-	}
-}
-
-func (m *CommandExecutionViewModel) ExecStarted(cmd *exec.Cmd, stdout io.ReadCloser, stderr io.ReadCloser) tea.Cmd {
+func (m *CommandExecutionViewModel) ExecStarted(cmd *exec.Cmd, output io.ReadCloser) tea.Cmd {
 	m.cmd = cmd
-	m.reader = bufio.NewReader(io.MultiReader(stdout, stderr))
+	m.outputPipe = output
+	m.reader = bufio.NewReader(output)
 	return streamCommandFromReader(m)
 }
 
@@ -244,7 +238,12 @@ func streamCommandFromReader(m *CommandExecutionViewModel) tea.Cmd {
 
 		// Read one line
 		line, err := m.reader.ReadString('\n')
+		if err == io.EOF && line != "" {
+			// Last line without a trailing newline; the next read reports EOF
+			return commandExecOutputMsg{line: strings.TrimRight(line, "\r")}
+		}
 		if err != nil {
+			_ = m.outputPipe.Close()
 			if err == io.EOF {
 				// Command finished, wait for exit code
 				exitCode := 0
@@ -326,30 +325,7 @@ func (m *CommandExecutionViewModel) HandleConfirmation(model *Model, confirm boo
 		args := m.pendingArgs
 		m.pendingArgs = nil
 
-		return func() tea.Msg {
-			m.cmdString = fmt.Sprintf("docker %s", strings.Join(args, " "))
-
-			// Create the command based on operation
-			cmd := exec.Command("docker", args...)
-
-			// Create pipes for stdout and stderr
-			stdout, err := cmd.StdoutPipe()
-			if err != nil {
-				return errorMsg{err: fmt.Errorf("failed to create stdout pipe: %w", err)}
-			}
-			stderr, err := cmd.StderrPipe()
-			if err != nil {
-				return errorMsg{err: fmt.Errorf("failed to create stderr pipe: %w", err)}
-			}
-
-			// Start the command
-			if err := cmd.Start(); err != nil {
-				return errorMsg{err: fmt.Errorf("failed to start command: %w", err)}
-			}
-
-			// Store the command reference and output channel
-			return commandExecStartedMsg{cmd: cmd, stdout: stdout, stderr: stderr}
-		}
+		return m.startCommand(args)
 	}
 
 	// User cancelled, go back to previous view

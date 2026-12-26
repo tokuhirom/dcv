@@ -708,7 +708,7 @@ func TestLogView_Update(t *testing.T) {
 		// visibleHeight = PageSize() - 2 = (10 - 4) - 2 = 4
 		// maxScroll = 12 - 4 = 8
 		assert.Equal(t, 8, m.logViewModel.logScrollY)
-		assert.NotNil(t, cmd) // Should return pollLogsContinue command
+		assert.Nil(t, cmd) // No reader to continue polling
 	})
 
 	t.Run("handles logLineMsg", func(t *testing.T) {
@@ -730,7 +730,7 @@ func TestLogView_Update(t *testing.T) {
 
 		assert.Equal(t, 3, len(m.logViewModel.logs))
 		assert.Equal(t, "Line 3", m.logViewModel.logs[2])
-		assert.NotNil(t, cmd) // logLinesMsg now always returns a command to continue polling
+		assert.Nil(t, cmd) // No reader to continue polling
 	})
 }
 

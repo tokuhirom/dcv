@@ -149,7 +149,7 @@ func TestTopViewModel_Loaded(t *testing.T) {
 		vm.Loaded(processes, stats)
 		assert.Equal(t, processes, vm.processes)
 		assert.Equal(t, stats, vm.containerStats)
-		assert.Equal(t, 0, vm.scrollY) // Should reset scroll position
+		assert.Equal(t, 1, vm.scrollY) // Clamped to the last process
 	})
 }
 

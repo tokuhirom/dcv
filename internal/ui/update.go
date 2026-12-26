@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"os/exec"
@@ -27,23 +28,29 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.Height = msg.Height
 		return m, nil
 
-	// Following 2 cases seems very similar, so we can combine them?
 	case logLinesMsg:
+		if msg.reader != nil && !m.logViewModel.isActiveLogReader(msg.reader) {
+			// The user has already moved on to another log stream.
+			return m, nil
+		}
 		m.logViewModel.LogLines(m, msg.lines)
+		if msg.reader == nil {
+			return m, nil
+		}
 		// Continue polling for more logs with a small delay
 		return m, tea.Tick(time.Millisecond*50, func(time.Time) tea.Msg {
-			return m.logViewModel.pollForLogs()()
+			return m.logViewModel.pollForLogs(msg.reader)()
 		})
 
 	case pollLogsContinueMsg:
 		// Continue polling with a delay
 		return m, tea.Tick(time.Millisecond*50, func(time.Time) tea.Msg {
-			return m.logViewModel.pollForLogs()()
+			return m.logViewModel.pollForLogs(msg.reader)()
 		})
 
 	case commandExecutedMsg:
 		// HandleStart polling for logs after command is set
-		return m, m.logViewModel.pollForLogs()
+		return m, m.logViewModel.pollForLogs(msg.reader)
 
 	case SpinnerTickMsg:
 		// Animate the spinner only when loading
@@ -65,16 +72,18 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		c := exec.Command("docker", msg.args...)
 		return m, tea.ExecProcess(c, func(err error) tea.Msg {
 			// After the command exits, we'll get this message
-			m.err = fmt.Errorf("command execution failed: %w, container %s may not contain the %s",
+			if !isShellLaunchFailure(err) {
+				return nil
+			}
+			return errorMsg{err: fmt.Errorf("command execution failed: %w, container %s may not contain the %s",
 				err,
 				msg.container.Title(),
-				msg.shell)
-			return nil
+				msg.shell)}
 		})
 
 	case commandExecStartedMsg:
 		// HandleStart reading output
-		return m, m.commandExecutionViewModel.ExecStarted(msg.cmd, msg.stdout, msg.stderr)
+		return m, m.commandExecutionViewModel.ExecStarted(msg.cmd, msg.output)
 
 	case commandExecOutputMsg:
 		return m, m.commandExecutionViewModel.ExecOutput(m, msg.line)
@@ -95,8 +104,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case RefreshMsg:
-		// Handle refresh based on current view
-		m.loading = true
+		// Handle refresh based on current view. Views that load data turn on
+		// the loading indicator in DoLoad; the others have nothing to wait for.
 		m.err = nil
 
 		switch m.currentView {
@@ -150,19 +159,19 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// Handle auto-refresh for views that support it (without loading indicator)
 		switch m.currentView {
 		case TopView:
-			if m.topViewModel.autoRefresh {
+			if m.topViewModel.autoRefresh && msg.seq == m.topViewModel.autoRefreshSeq {
 				// Don't show loading indicator for auto-refresh
 				return m, tea.Batch(
 					m.topViewModel.DoLoadSilent(m),
-					m.topViewModel.startAutoRefresh(),
+					m.topViewModel.nextAutoRefresh(),
 				)
 			}
 		case StatsView:
-			if m.statsViewModel.autoRefresh {
+			if m.statsViewModel.autoRefresh && msg.seq == m.statsViewModel.autoRefreshSeq {
 				// Don't show loading indicator for auto-refresh
 				return m, tea.Batch(
 					m.statsViewModel.DoLoadSilent(m),
-					m.statsViewModel.startAutoRefresh(),
+					m.statsViewModel.nextAutoRefresh(),
 				)
 			}
 		}
@@ -231,6 +240,22 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	}
+}
+
+// isShellLaunchFailure reports whether an interactive docker exec failed to run
+// the shell. A shell exits with the status of its last command, so any other
+// non-zero status is a normal way to leave it.
+func isShellLaunchFailure(err error) bool {
+	if err == nil {
+		return false
+	}
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		// 125: docker itself failed, 126: not executable, 127: not found
+		code := exitErr.ExitCode()
+		return code >= 125 && code <= 127
+	}
+	return true
 }
 
 func isContainerRefreshView(view ViewType) bool {

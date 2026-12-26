@@ -37,7 +37,7 @@ func (m *Model) initializeKeyHandlers() {
 		{[]string{"/"}, "search", m.CmdSearch},
 		{[]string{"n"}, "next match", m.CmdNextSearchResult},
 		{[]string{"N"}, "prev match", m.CmdPrevSearchResult},
-		{[]string{"H"}, "inject helper binary", m.CmdInjectHelper},
+		{[]string{"I"}, "inject helper binary", m.CmdInjectHelper},
 	}
 
 	// Docker Container List View

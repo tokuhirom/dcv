@@ -46,17 +46,20 @@ func (m *FileBrowserActionViewModel) Initialize(file *models.ContainerFile, cont
 	// Define available actions
 	m.actions = []FileBrowserAction{}
 
-	// Copy to local machine
-	m.actions = append(m.actions, FileBrowserAction{
-		Key:         "C",
-		Name:        "Copy to Local",
-		Description: "Copy file/directory to local machine",
-		Handler: func(model *Model, f *models.ContainerFile, c *docker.Container) tea.Cmd {
-			// Start input mode to get destination path
-			m.startInputMode(f)
-			return nil
-		},
-	})
+	// Copy to local machine. docker cp cannot reach from a container inside
+	// dind to the local machine in one command, so it is not offered there.
+	if !container.IsDind() {
+		m.actions = append(m.actions, FileBrowserAction{
+			Key:         "C",
+			Name:        "Copy to Local",
+			Description: "Copy file/directory to local machine",
+			Handler: func(model *Model, f *models.ContainerFile, c *docker.Container) tea.Cmd {
+				// Start input mode to get destination path
+				m.startInputMode(f)
+				return nil
+			},
+		})
+	}
 
 	// View file (if it's a file)
 	if !file.IsDir {
@@ -136,17 +139,7 @@ func (m *FileBrowserActionViewModel) handleCopyToLocal(model *Model, destPath st
 		return nil
 	}
 
-	// Build the docker cp command
-	var args []string
-	if container.IsDind() {
-		// For dind containers: docker exec <container> docker cp <inner-container>:path -
-		// Then we need to extract it locally
-		args = append(container.OperationArgs("cp"),
-			fmt.Sprintf("%s:%s", container.ContainerID(), sourcePath), destPath)
-	} else {
-		// Regular container: docker cp <container>:path dest
-		args = []string{"cp", fmt.Sprintf("%s:%s", container.ContainerID(), sourcePath), destPath}
-	}
+	args := []string{"cp", fmt.Sprintf("%s:%s", container.ContainerID(), sourcePath), destPath}
 
 	// Execute the command
 	return model.commandExecutionViewModel.ExecuteCommand(model, false, args...)
@@ -157,17 +150,13 @@ func (m *FileBrowserActionViewModel) handleDelete(model *Model, file *models.Con
 	// Build the full path
 	fullPath := filepath.Join(m.containerPath, file.Name)
 
-	// Build the rm command
-	var rmCmd string
+	rmFlag := "-f"
 	if file.IsDir {
-		rmCmd = "rm -rf"
-	} else {
-		rmCmd = "rm -f"
+		rmFlag = "-rf"
 	}
 
-	// Execute the command
-	args := append(container.OperationArgs("exec"),
-		container.ContainerID(), "sh", "-c", fmt.Sprintf("%s %q", rmCmd, fullPath))
+	// Run rm without a shell so that special characters in the name are safe
+	args := container.OperationArgs("exec", "rm", rmFlag, "--", fullPath)
 
 	// Show confirmation dialog for delete (true = aggressive operation)
 	return model.commandExecutionViewModel.ExecuteCommand(model, true, args...)

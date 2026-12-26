@@ -271,6 +271,9 @@ func (m *Model) SwitchView(view ViewType) {
 
 func (m *Model) SwitchToPreviousView() {
 	m.err = nil
+	// Results that arrive after the user left a view are dropped, so a load
+	// that is still running must not keep the previous view in "Loading...".
+	m.loading = false
 
 	for len(m.viewHistory) > 0 && m.viewHistory[len(m.viewHistory)-1] == m.currentView {
 		// Remove consecutive duplicates from the history
@@ -447,9 +450,13 @@ func (m *Model) ViewHeight() int {
 
 type logLinesMsg struct {
 	lines []string
+	// reader is the stream to keep polling. It is nil when the stream ended.
+	reader *logReader
 }
 
-type pollLogsContinueMsg struct{}
+type pollLogsContinueMsg struct {
+	reader *logReader
+}
 
 type errorMsg struct {
 	err error
@@ -457,6 +464,7 @@ type errorMsg struct {
 
 type commandExecutedMsg struct {
 	command string
+	reader  *logReader
 }
 
 type launchShellMsg struct {
@@ -466,7 +474,10 @@ type launchShellMsg struct {
 }
 
 // autoRefreshTickMsg is sent periodically to refresh views
-type autoRefreshTickMsg struct{}
+type autoRefreshTickMsg struct {
+	// seq identifies the refresh loop; ticks of a superseded loop are dropped.
+	seq uint64
+}
 
 type containerAutoRefreshTickMsg struct{}
 
@@ -480,8 +491,7 @@ type commandExecCompleteMsg struct {
 
 type commandExecStartedMsg struct {
 	cmd    *exec.Cmd
-	stdout io.ReadCloser
-	stderr io.ReadCloser
+	output io.ReadCloser // stdout and stderr, interleaved
 }
 
 // Helper injector messages

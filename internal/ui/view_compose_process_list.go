@@ -178,7 +178,7 @@ func (m *ComposeProcessListViewModel) render(model *Model, availableHeight int) 
 	if len(m.composeContainers) == 0 {
 		var s strings.Builder
 		s.WriteString("\nNo containers found.\n")
-		s.WriteString("\nPress u to start services or p to switch to project list\n")
+		s.WriteString("\nPress a to include stopped containers or 2 to switch to the project list\n")
 		return s.String()
 	}
 
