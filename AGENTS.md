@@ -121,6 +121,8 @@ For a complete list of keyboard shortcuts and commands in each view, see [docs/k
   - Run `go run -tags screenshots cmd/generate-screenshots/main.go` to generate screenshots
   - CI will fail if screenshots are not up-to-date
   - Lefthook will automatically generate screenshots on commit if UI files are changed
+- **Keymap document**: When changing keys or commands, run `go run cmd/generate-docs/main.go docs/keymap.md`
+  - CI will fail if `docs/keymap.md` is not up-to-date
 
 ## Integration Tests
 
