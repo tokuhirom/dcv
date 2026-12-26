@@ -75,24 +75,27 @@ func Load() (*Config, error) {
 
 // getConfigPath returns the path where config file is located
 func getConfigPath() (string, error) {
-	// User config directory
-	dir, err := configDir()
-	if err != nil {
-		return "", fmt.Errorf("failed to get config directory: %w", err)
+	if dir := os.Getenv("XDG_CONFIG_HOME"); dir != "" {
+		return configFileIn(dir), nil
 	}
 
-	return filepath.Join(dir, "dcv", "config.toml"), nil
-}
-
-func configDir() (string, error) {
-	dir := os.Getenv("XDG_CONFIG_HOME")
-	if dir != "" {
-		return dir, nil
+	// ~/.config is the documented location on every OS
+	if home, err := os.UserHomeDir(); err == nil {
+		path := configFileIn(filepath.Join(home, ".config"))
+		if _, err := os.Stat(path); err == nil {
+			return path, nil
+		}
 	}
 
-	configDir, err := os.UserConfigDir()
+	// Fall back to the directory of the OS, e.g. ~/Library/Application Support
+	// on macOS, which is where dcv looked before 1.0
+	dir, err := os.UserConfigDir()
 	if err != nil {
 		return "", fmt.Errorf("failed to get UserConfigDir: %w", err)
 	}
-	return configDir, nil
+	return configFileIn(dir), nil
+}
+
+func configFileIn(dir string) string {
+	return filepath.Join(dir, "dcv", "config.toml")
 }

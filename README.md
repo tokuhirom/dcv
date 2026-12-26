@@ -161,20 +161,20 @@ Vim-style command line interface for executing commands.
 **Built-in commands:**
 - `:q` or `:quit`: Quit the application (with confirmation)
 - `:q!` or `:quit!`: Force quit without confirmation
-- `:h` or `:help`: Show help view
-- `:help commands`: List all available commands in current view
+- `:h` or `:help`: Show the keys and commands of the current view
 
-All key handler functions can be called as commands. For a complete list of available commands in each view, see [docs/keymap.md](docs/keymap.md#command-mode) or use `:help commands` in command mode.
+All key handler functions can be called as commands. For a complete list of available commands in each view, see [docs/keymap.md](docs/keymap.md#command-mode) or press `?`.
 
 ## Usage
 
 ### Options
 
 ```bash
-dcv [-debug <logfile>]
+dcv [-debug <logfile>] [-version]
 ```
 
 - `-debug <logfile>`: Enable debug logging to a file
+- `-version`: Print the version and exit
 
 ### Examples
 
@@ -193,7 +193,11 @@ dcv -debug dcv.log
 ## Configuration
 
 DCV supports configuration through a TOML file located at:
-- `~/.config/dcv/config.toml` - User config directory
+- `$XDG_CONFIG_HOME/dcv/config.toml`, if `XDG_CONFIG_HOME` is set
+- `~/.config/dcv/config.toml` otherwise
+
+If `~/.config/dcv/config.toml` does not exist, dcv also looks in the config directory of the OS
+(`~/Library/Application Support/dcv/config.toml` on macOS, `%AppData%\dcv\config.toml` on Windows).
 
 ### Configuration Options
 
@@ -276,7 +280,7 @@ go build -o dcv
 
 ## Requirements
 
-- Go 1.23 or later (for building from source)
+- Go 1.26 or later (for building from source)
 - Docker and Docker Compose installed
 - Terminal with TUI support
 
@@ -364,29 +368,17 @@ make fmt
 
 ## Release Process
 
-Releases are automated using [GoReleaser](https://goreleaser.com/) and GitHub Actions.
+Releases are automated with [tagpr](https://github.com/Songmu/tagpr), [GoReleaser](https://goreleaser.com/) and GitHub Actions.
 
-### Creating a New Release
-
-1. **Ensure all changes are committed and pushed to main branch**
-
-2. **Create and push a new tag**:
-   ```bash
-   git tag v0.1.0  # Replace with your version
-   git push origin v0.1.0
-   ```
-
-3. **GitHub Actions will automatically**:
-   - Run tests
-   - Build binaries for multiple platforms
-   - Create a GitHub release with the binaries
-   - Update the Homebrew tap formula
+1. When changes land on `main`, tagpr opens (or updates) a release pull request that bumps the version and updates `CHANGELOG.md`.
+2. To choose the version, add the `tagpr:minor` or `tagpr:major` label to that pull request. Without a label it is a patch release.
+3. Merging the release pull request creates the tag. GoReleaser then builds the binaries, publishes the GitHub release and updates the Homebrew tap.
 
 ### Release Configuration
 
-- **GoReleaser**: Configuration is in `.goreleaser.yml`
-- **GitHub Actions**: Release workflow is in `.github/workflows/ci.yml`
-- **Homebrew Tap**: Formula is automatically updated in `tokuhirom/homebrew-tap`
+- **tagpr**: `.tagpr` and `.github/workflows/tagpr.yml`
+- **GoReleaser**: `.goreleaser.yml` and `.github/workflows/release.yml`
+- **Homebrew Tap**: the formula in `tokuhirom/homebrew-tap` is updated automatically
 
 ### Required Secrets
 
@@ -396,12 +388,15 @@ The following secrets must be set in the GitHub repository settings:
   - Repository access to `tokuhirom/homebrew-tap`
   - Permissions: Contents (Read and Write), Metadata (Read)
 
-### Version Naming
+### Versioning
 
-Follow semantic versioning (MAJOR.MINOR.PATCH):
-- MAJOR: Breaking changes
-- MINOR: New features (backwards compatible)
-- PATCH: Bug fixes (backwards compatible)
+dcv follows [Semantic Versioning](https://semver.org/). From 1.0 on, these are the public interface, and incompatible changes to them require a new major version:
+
+- Command-line options
+- Configuration file location, keys and values
+- Default key bindings and command names (`:command`)
+
+The screen layout, the debug log format and the Go packages in this repository are not covered.
 
 ## See also
 
@@ -409,26 +404,4 @@ Follow semantic versioning (MAJOR.MINOR.PATCH):
 
 ## License
 
-```
-The MIT License (MIT)
-
-Copyright © 2025 Tokuhiro Matsuno, https://64p.org/ <tokuhirom@gmail.com>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-```
+[MIT](LICENSE)

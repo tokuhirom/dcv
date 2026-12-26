@@ -38,20 +38,10 @@ This document explains how to set up the Homebrew release process for DCV.
 
 ## Step 4: Create a Release
 
-Once everything is set up, creating a release is simple:
-
-```bash
-# Make sure you're on the main branch with all changes committed
-git checkout main
-git pull
-
-# Create and push a tag
-git tag v0.1.0
-git push origin v0.1.0
-```
+Merge the release pull request that tagpr maintains. See [Release Process](../README.md#release-process).
 
 GitHub Actions will automatically:
-1. Run tests
+1. Create the tag
 2. Build binaries for multiple platforms
 3. Create a GitHub release
 4. Update the Homebrew formula in your tap repository
