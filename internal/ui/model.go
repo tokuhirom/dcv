@@ -6,7 +6,6 @@ import (
 	"os/exec"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/docker/docker/client"
 
 	"github.com/tokuhirom/dcv/internal/docker"
 )
@@ -95,9 +94,8 @@ type Model struct {
 	viewHistory []ViewType
 
 	// Docker client
-	dockerClient    *docker.Client
-	dockerSDKClient *client.Client
-	fileOperations  *docker.FileOperations
+	dockerClient   *docker.Client
+	fileOperations *docker.FileOperations
 
 	dockerContainerListViewModel  DockerContainerListViewModel
 	logViewModel                  LogViewModel
@@ -195,29 +193,17 @@ type Model struct {
 func NewModel(initialView ViewType) *Model {
 	dockerClient := docker.NewClient()
 
-	// Create Docker SDK client for FileOperations
-	dockerSDKClient, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
-	if err != nil {
-		slog.Error("Failed to create Docker SDK client, file operations may be limited", "error", err)
-		// Continue without SDK client - some features won't work
-	}
-
 	slog.Info("Creating new model",
 		slog.String("initial_view", initialView.String()))
 
 	m := &Model{
 		currentView:          initialView,
 		dockerClient:         dockerClient,
-		dockerSDKClient:      dockerSDKClient,
+		fileOperations:       docker.NewFileOperations(),
 		loading:              true,
 		containerAutoRefresh: true,
 	}
 	m.logViewModel.wrapText = true
-
-	// Initialize FileOperations if SDK client is available
-	if dockerSDKClient != nil {
-		m.fileOperations = docker.NewFileOperations(dockerSDKClient)
-	}
 
 	return m
 }
@@ -495,6 +481,12 @@ type commandExecStartedMsg struct {
 }
 
 // Helper injector messages
+type helperInjectorPreparedMsg struct {
+	container *docker.Container
+	tempFile  string
+	err       error
+}
+
 type helperInjectorStartedMsg struct {
 	cmd    *exec.Cmd
 	stdout io.ReadCloser
