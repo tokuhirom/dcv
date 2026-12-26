@@ -1,5 +1,10 @@
 # Changelog
 
+## [v1.1.0](https://github.com/tokuhirom/dcv/compare/v1.0.0...v1.1.0) - 2026-12-26
+
+- Inject the helper that matches the architecture of the container by @tokuhirom in https://github.com/tokuhirom/dcv/pull/422
+- Refuse to start on unknown keys and invalid values in the config file by @tokuhirom in https://github.com/tokuhirom/dcv/pull/423
+
 ## [v1.0.0](https://github.com/tokuhirom/dcv/compare/v0.4.2...v1.0.0) - 2026-12-26
 
 - build(deps): bump golangci/golangci-lint-action from 9.3.0 to 10.0.0 by @dependabot[bot] in https://github.com/tokuhirom/dcv/pull/417
