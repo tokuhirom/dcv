@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.0.0](https://github.com/tokuhirom/dcv/compare/v0.4.2...v1.0.0) - 2026-12-26
+
+- build(deps): bump golangci/golangci-lint-action from 9.3.0 to 10.0.0 by @dependabot[bot] in https://github.com/tokuhirom/dcv/pull/417
+- build(deps): bump charm.land/bubbletea/v2 from 2.1.1 to 2.4.1 in the go-modules group by @dependabot[bot] in https://github.com/tokuhirom/dcv/pull/416
+- Fix bugs found while preparing for 1.0 by @tokuhirom in https://github.com/tokuhirom/dcv/pull/419
+- Prepare for 1.0: -version, LICENSE, config path and release docs by @tokuhirom in https://github.com/tokuhirom/dcv/pull/420
+- Fix the failing CI tests and check the keymap document in CI by @tokuhirom in https://github.com/tokuhirom/dcv/pull/421
+
 ## [v0.4.2](https://github.com/tokuhirom/dcv/compare/v0.4.1...v0.4.2) - 2026-12-21
 
 - Pin GitHub Actions to SHAs and run CI on tagpr release PRs by @tokuhirom in https://github.com/tokuhirom/dcv/pull/410
