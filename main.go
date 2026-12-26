@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"runtime/debug"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -12,18 +13,40 @@ import (
 	"github.com/tokuhirom/dcv/internal/ui"
 )
 
+// version is set by GoReleaser through -ldflags "-X main.version=..."
+var version = ""
+
+// versionString returns the released version, or for other builds whatever the
+// Go toolchain recorded.
+func versionString() string {
+	if version != "" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		return info.Main.Version
+	}
+	return "(devel)"
+}
+
 func main() {
 	// Parse command-line flags
 	var debugLog string
 	flag.StringVar(&debugLog, "debug", "", "enable debug logging to a file")
+	var showVersion bool
+	flag.BoolVar(&showVersion, "version", false, "print the version and exit")
 	flag.Parse()
+
+	if showVersion {
+		fmt.Printf("dcv %s\n", versionString())
+		return
+	}
 
 	setupLog(debugLog)
 
 	// Load configuration
 	cfg, err := config.Load()
 	if err != nil {
-		fmt.Printf("Error loading configuration: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error loading configuration: %v\n", err)
 		os.Exit(1)
 	}
 
@@ -53,7 +76,7 @@ func main() {
 	m.SetContainerAutoRefresh(cfg.General.ContainerAutoRefresh)
 	p := tea.NewProgram(m)
 	if _, err := p.Run(); err != nil {
-		fmt.Printf("Error running program: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error running program: %v\n", err)
 		os.Exit(1)
 	}
 }

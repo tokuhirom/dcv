@@ -60,3 +60,29 @@ container_auto_refresh = false`), 0644))
 	require.NoError(t, err)
 	assert.False(t, cfg.General.ContainerAutoRefresh)
 }
+
+func TestGetConfigPath(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("XDG_CONFIG_HOME", "")
+
+	osDir, err := os.UserConfigDir()
+	require.NoError(t, err)
+	path, err := getConfigPath()
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(osDir, "dcv", "config.toml"), path)
+
+	want := filepath.Join(home, ".config", "dcv", "config.toml")
+	require.NoError(t, os.MkdirAll(filepath.Dir(want), 0755))
+	require.NoError(t, os.WriteFile(want, nil, 0644))
+	path, err = getConfigPath()
+	require.NoError(t, err)
+	assert.Equal(t, want, path)
+
+	xdg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", xdg)
+	path, err = getConfigPath()
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(xdg, "dcv", "config.toml"), path)
+}
