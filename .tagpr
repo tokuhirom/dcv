@@ -5,7 +5,10 @@
 [tagpr]
 	vPrefix = true
 	releaseBranch = main
-	versionFile =
+	# "-" means that only the git tag holds the version. If this is empty, tagpr
+	# searches the sources for the current version and can take an unrelated
+	# constant, such as the one of dcv-helper, for the version of dcv.
+	versionFile = -
 	command =
 	# Immutable Releases: GoReleaser creates the GitHub release as a draft,
 	# uploads every asset and publishes it last, so tagpr only pushes the tag.
